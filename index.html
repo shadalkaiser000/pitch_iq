@@ -1769,8 +1769,12 @@
       offsetY: 0,
       camX0: 0,
       camX1: 960,
+      camY0: 0,
+      camY1: 580,
       visLenX: 960,
+      visLenY: 580,
       cameraPanX: 0,
+      cameraPanY: 0,
 
       dailyQueue: [],
       dailyIndex: 0,
@@ -1804,32 +1808,127 @@
        4. RESPONSIVE HALF-FIELD FRAMING & CANVAS SIZING (ZERO OVERFLOW)
        ========================================================================= */
     function computeHalfFieldBounds(sc) {
-      if (!sc) { state.camX0 = 0; state.camX1 = LW; return; }
-      let minLx = 100, maxLx = 0;
+      if (!sc) {
+        state.camX0 = 0; state.camX1 = LW;
+        state.camY0 = 0; state.camY1 = LH;
+        return;
+      }
+      let minLx = 100, maxLx = 0, minLy = 100, maxLy = 0;
       sc.players.forEach(p => {
         if (p.x < minLx) minLx = p.x;
         if (p.x > maxLx) maxLx = p.x;
+        if (p.y < minLy) minLy = p.y;
+        if (p.y > maxLy) maxLy = p.y;
       });
       sc.options.forEach(o => {
         const pt = sc.type === 'attack' ? o.target : o.moveTarget;
         if (pt) {
           if (pt.x < minLx) minLx = pt.x;
           if (pt.x > maxLx) maxLx = pt.x;
+          if (pt.y < minLy) minLy = pt.y;
+          if (pt.y > maxLy) maxLy = pt.y;
         }
       });
 
       if (sc.type === 'attack') {
-        // Show attacking half (from just behind the deepest player/midfield to behind the goal)
-        const startLx = Math.max(0, Math.min(46, minLx - 8));
-        state.camX0 = Math.max(0, toPxX(startLx) - 16);
+        // Show attacking half (from midfield / deepest active player to attacking goal)
+        const startLx = Math.max(0, Math.min(48, minLx - 6));
+        state.camX0 = Math.max(0, toPxX(startLx) - 10);
         state.camX1 = LW;
-        if (state.camX1 - state.camX0 < 520) state.camX0 = Math.max(0, state.camX1 - 520);
+        if (state.camX1 - state.camX0 < 480) state.camX0 = Math.max(0, state.camX1 - 480);
       } else {
-        // Show defending half (from behind your goal to just beyond the highest attacker/midfield)
-        const endLx = Math.min(100, Math.max(54, maxLx + 8));
+        // Show defending half (from defending goal to midfield / highest active attacker)
+        const endLx = Math.min(100, Math.max(52, maxLx + 6));
         state.camX0 = 0;
-        state.camX1 = Math.min(LW, toPxX(endLx) + 16);
-        if (state.camX1 - state.camX0 < 520) state.camX1 = Math.min(LW, state.camX0 + 520);
+        state.camX1 = Math.min(LW, toPxX(endLx) + 10);
+        if (state.camX1 - state.camX0 < 480) state.camX1 = Math.min(LW, state.camX0 + 480);
+      }
+
+      // Compute active lateral span (Y) so mobile portrait zooms into the half-field without clipping players
+      let py0 = Math.max(0, toPxY(minLy) - 56);
+      let py1 = Math.min(LH, toPxY(maxLy) + 56);
+      const minSpanY = 340;
+      if (py1 - py0 < minSpanY) {
+        const midY = (py0 + py1) * 0.5;
+        py0 = Math.max(0, midY - minSpanY * 0.5);
+        py1 = Math.min(LH, py0 + minSpanY);
+        py0 = Math.max(0, py1 - minSpanY);
+      }
+      state.camY0 = py0;
+      state.camY1 = py1;
+    }
+
+    function resizeCanvas() {
+      const rect = pitchStage.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.viewW = rect.width;
+      state.viewH = rect.height;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.isMobilePortrait = window.innerWidth <= 820 && window.innerHeight > window.innerWidth;
+      const halfW = Math.max(480, state.camX1 - state.camX0);
+      const spanY = Math.max(340, state.camY1 - state.camY0);
+
+      if (state.isMobilePortrait) {
+        // Zoom strictly into the active half-field on portrait phones (never showing the full pitch)
+        const targetLenX = Math.min(halfW, 520);
+        state.scale = Math.min(state.viewW / spanY, state.viewH / targetLenX);
+        state.visLenX = state.viewH / state.scale;
+        state.visLenY = state.viewW / state.scale;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        updateCameraTarget(true, 0.016);
+      } else {
+        // Desktop frames ONLY the active half-field (camX0..camX1) so players & lanes are large and crisp
+        state.scale = Math.min(state.viewW / halfW, state.viewH / LH);
+        state.offsetX = (state.viewW - halfW * state.scale) / 2 - state.camX0 * state.scale;
+        state.offsetY = (state.viewH - LH * state.scale) / 2;
+      }
+
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+
+    function updateCameraTarget(instant = false, dt = 0.016) {
+      if (!state.isMobilePortrait || !state.scenario) return;
+      const halfW = state.camX1 - state.camX0;
+      let targetX;
+      if (state.visLenX >= halfW) {
+        // Anchor directly to the active goal end (top for Attack, bottom for Defend)
+        targetX = state.scenario.type === 'attack'
+          ? (state.camX1 - state.visLenX)
+          : state.camX0;
+      } else {
+        const minPanX = state.camX0;
+        const maxPanX = state.camX1 - state.visLenX;
+        const focusX = toPxX(state.ball.x);
+        const bias = state.scenario.type === 'attack' ? 75 : -75;
+        targetX = Math.max(minPanX, Math.min(maxPanX, (focusX + bias) - state.visLenX * 0.5));
+      }
+
+      // Lateral centering on the active play corridor (Y)
+      const midY = (state.camY0 + state.camY1) * 0.5;
+      let targetY;
+      if (state.visLenY >= LH) {
+        targetY = (LH - state.visLenY) * 0.5;
+      } else {
+        const focusY = (state.phase === 'simulating' || state.phase === 'live')
+          ? (midY * 0.65 + toPxY(state.ball.y) * 0.35)
+          : midY;
+        targetY = Math.max(0, Math.min(LH - state.visLenY, focusY - state.visLenY * 0.5));
+      }
+
+      if (instant) {
+        state.cameraPanX = targetX;
+        state.cameraPanY = targetY;
+      } else {
+        const smooth = 1 - Math.exp(-7.5 * dt);
+        state.cameraPanX += (targetX - state.cameraPanX) * smooth;
+        state.cameraPanY += (targetY - state.cameraPanY) * smooth;
       }
     }
 
@@ -2782,7 +2881,10 @@
         const wmX = state.isMobilePortrait
           ? (state.cameraPanX + state.visLenX * 0.5)
           : ((state.camX0 + state.camX1) * 0.5);
-        withUpright(wmX, LH * 0.5, () => {
+        const wmY = state.isMobilePortrait
+          ? (state.cameraPanY + state.visLenY * 0.5)
+          : (LH * 0.5);
+        withUpright(wmX, wmY, () => {
           ctx.font = '900 28px Barlow Condensed, Arial Narrow, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -2838,7 +2940,7 @@
 
       const best = [...sc.options].sort((a, b) => b.score - a.score)[0];
       const pulse = 0.5 + 0.5 * Math.sin(now / 180);
-      const mScale = state.isMobilePortrait ? 1.4 : 1.0;
+      const mScale = state.isMobilePortrait ? 1.15 : 1.0;
 
       sc.options.forEach((opt, idx) => {
         const isTeach = state.phase === 'teachtape' && opt.id === best.id;
@@ -2934,7 +3036,7 @@
 
     function drawPlayer(p, ps, isUser, now) {
       const px = toPxX(ps.x), py = toPxY(ps.y);
-      const s = state.isMobilePortrait ? 1.35 : 1.05;
+      const s = state.isMobilePortrait ? 1.12 : 1.05;
       const isAtt = state.scenario.type === 'attack';
       const isDefending = !isAtt && isUser;
       const app = ps.appearance || getPlayerAppearance(p);
@@ -3250,7 +3352,7 @@
     }
 
     function drawBall() {
-      const s = state.isMobilePortrait ? 1.32 : 1.0;
+      const s = state.isMobilePortrait ? 1.1 : 1.0;
 
       // Particles
       state.particles.forEach(pt => {
@@ -3358,7 +3460,7 @@
 
       if (state.isMobilePortrait) {
         ctx.scale(state.scale, state.scale);
-        ctx.translate(0, state.visLenX + state.cameraPanX);
+        ctx.translate(-state.cameraPanY, state.visLenX + state.cameraPanX);
         ctx.rotate(-Math.PI / 2);
       } else {
         ctx.translate(state.offsetX, state.offsetY);
@@ -3396,7 +3498,7 @@
       if (state.isMobilePortrait) {
         return {
           x: (state.visLenX + state.cameraPanX) - (sy / state.scale),
-          y: sx / state.scale
+          y: state.cameraPanY + (sx / state.scale)
         };
       }
       return {
