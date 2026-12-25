@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pitch IQ — Tactical Soccer Decision Game</title>
+  <meta name="description" content="Read attacking and defending soccer plays, make the tactical call, and get rated on your Pitch IQ." />
+
+  <!-- Schema.org VideoGame + WebApplication Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": ["VideoGame", "WebApplication"],
+    "name": "Pitch IQ",
+    "description": "A 2D tactical soccer decision-making game where players read attacking and defending scenarios, choose passes or defensive actions, and get rated on tactical decision quality.",
+    "genre": ["Sports", "Strategy", "Tactical Simulation"],
+    "playMode": "SinglePlayer",
+    "applicationCategory": "Game",
+    "gamePlatform": ["Web browser", "Desktop", "Mobile"],
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires HTML5 Canvas and JavaScript",
+    "numberOfPlayers": {
+      "@type": "QuantitativeValue",
+      "minValue": 1,
+      "maxValue": 1
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+  </script>
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & ZERO-SCROLL VIEWPORT LOCK
+       ========================================================================= */
+    :root {
+      --bg: #070b10;
+      --card: #0e1520;
+      --panel: #141e2e;
+      --border: #223047;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --emerald: #10b981;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --gold: #fbbf24;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Confetti overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* =========================================================================
+       ROOT APP SHELL (100dvh FLEX COLUMN)
+       ========================================================================= */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      padding: env(safe-area-inset-top) 6px env(safe-area-inset-bottom) 6px;
+      gap: 4px;
+    }
+
+    /* =========================================================================
+       1. ULTRA-COMPACT TOP BAR (~36px on mobile)
+       ========================================================================= */
+    .topbar {
+      flex: 0 0 auto;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #34d399, #22d3ee);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #020617;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: #fff;
+    }
+    .brand-title span { color: var(--emerald); }
+
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      white-space: nowrap;
+    }
+    .mode-btn.active {
+      background: var(--emerald);
+      color: #020617;
+    }
+
+    .daily-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .d-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #26364a;
+      transition: all 0.15s ease;
+    }
+    .d-dot.current { background: #fff; transform: scale(1.25); box-shadow: 0 0 6px rgba(255,255,255,0.7); }
+    .d-dot.done-s { background: var(--emerald); }
+    .d-dot.done-a { background: var(--cyan); }
+    .d-dot.done-b { background: var(--amber); }
+    .d-dot.done-c { background: var(--rose); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+    .icon-btn:hover { border-color: #475569; }
+
+    /* =========================================================================
+       2. WORKSPACE (MOBILE: FLEX COLUMN | DESKTOP: 2-COLUMN GRID)
+       ========================================================================= */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .stage-col {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       3. ULTRA-COMPACT ROLE BANNER (~28px on mobile)
+       ========================================================================= */
+    .role-banner {
+      flex: 0 0 auto;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(16, 185, 129, 0.75);
+      background: linear-gradient(90deg, rgba(6, 78, 59, 0.92), rgba(14, 21, 32, 0.95));
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .role-banner.is-defend {
+      border-color: rgba(245, 158, 11, 0.8);
+      background: linear-gradient(90deg, rgba(120, 53, 15, 0.92), rgba(14, 21, 32, 0.95));
+    }
+
+    .role-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .role-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #6ee7b7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .role-banner.is-defend .role-title { color: #fcd34d; }
+
+    .role-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .scen-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      max-width: 115px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tempo-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .tempo-pill.urgent {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: var(--rose);
+      color: #fda4af;
+    }
+
+    /* =========================================================================
+       4. FLEXIBLE PITCH STAGE (FILLS EXACT AVAILABLE SPACE)
+       ========================================================================= */
+    .pitch-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #0b291a;
+      border-radius: 10px;
+      border: 2px solid rgba(16, 185, 129, 0.72);
+      box-shadow: 0 0 24px -8px rgba(16, 185, 129, 0.35);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pitch-stage.is-defend {
+      border-color: rgba(245, 158, 11, 0.78);
+      box-shadow: 0 0 24px -8px rgba(245, 158, 11, 0.35);
+    }
+
+    canvas#pitch-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    /* =========================================================================
+       5. COMPACT BOTTOM DOCK (MOBILE <= 820px: max-height 215px)
+       Two fixed slots: Upper Content + Persistent Bottom Action Row
+       ========================================================================= */
+    .dock {
+      flex: 0 0 auto;
+      max-height: 215px;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dock-upper {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .dock-panel.hidden { display: none !important; }
+
+    /* Persistent Bottom Action Row (exact same height & anchor across all states) */
+    .dock-action-row {
+      flex: 0 0 auto;
+      height: 46px;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .action-sec-slot {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: stretch;
+      gap: 5px;
+    }
+    .action-sec-slot.hidden { display: none !important; }
+
+    .btn-cta-big {
+      flex: 1 1 auto;
+      min-width: 58%;
+      height: 46px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #020617;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.38);
+      transition: transform 0.1s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+    .btn-cta-big:active { transform: scale(0.97); }
+    .btn-cta-big:hover { filter: brightness(1.07); }
+    .btn-cta-big.hidden { display: none !important; }
+    .btn-cta-big .kbd-hint {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(2, 6, 23, 0.22);
+      color: #020617;
+    }
+
+    .live-status-bar,
+    .sim-status-bar {
+      flex: 1 1 auto;
+      min-width: 58%;
+      height: 46px;
+      border-radius: 9px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(16, 185, 129, 0.7);
+      background: rgba(6, 78, 59, 0.45);
+    }
+    .live-status-bar.hidden,
+    .sim-status-bar.hidden { display: none !important; }
+
+    .live-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.42), rgba(34, 211, 238, 0.35));
+      transition: width 0.08s linear;
+    }
+    .live-status-bar.urgent {
+      border-color: var(--rose);
+      background: rgba(136, 19, 55, 0.45);
+    }
+    .live-status-bar.urgent .live-bar-fill {
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.5), rgba(251, 113, 133, 0.35));
+    }
+    .live-bar-text {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .sim-status-bar {
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(14, 21, 32, 0.9);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #67e8f9;
+    }
+
+    /* 2x2 Option Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .opt-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      min-height: 54px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.09s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .opt-card:active { transform: scale(0.97); }
+    .opt-card.hovered, .opt-card:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .opt-card.def-card.hovered, .opt-card.def-card:hover {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .opt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .opt-key {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+    .opt-card.def-card .opt-key { color: var(--amber); }
+
+    .opt-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--panel);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opt-label {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #fff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .opt-sub { display: none; }
+
+    /* =========================================================================
+       COMPACT POST-PLAY RESULT DOCK (REPLACES 2x2 GRID IN PLACE)
+       ========================================================================= */
+    .result-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Row 1: Score & Outcome Strip */
+    .res-row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .res-score-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .res-grade {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #020617;
+      background: var(--emerald);
+    }
+    .res-score {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 900;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .res-score span { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    .res-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill-xg {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      white-space: nowrap;
+    }
+    .pill-xg.neg {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+    .pill-out {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: var(--panel);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* Row 2: 3 Compact Metric Pills */
+    .res-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .m-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .m-chip strong {
+      font-family: var(--font-mono);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    /* Row 3: Concise 1-2 Line Tactical Note */
+    .res-note {
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.3;
+      color: #cbd5e1;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Row 4: Action Buttons (ALWAYS VISIBLE ABOVE BOTTOM EDGE) */
+    .res-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      flex: 1 1 auto;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #020617;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-sec {
+      flex: 0 0 auto;
+      height: 46px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #e2e8f0;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-sec:active { transform: scale(0.96); }
+    .btn-sec.teach-btn {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+    }
+    .btn-sec.active-pause {
+      border-color: var(--cyan);
+      color: #67e8f9;
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    /* =========================================================================
+       MODALS (SCORECARD & TRAINING GROUND)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 7, 12, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88dvh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+
+    .sc-big {
+      text-align: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .sc-avg {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--emerald);
+      line-height: 1;
+    }
+    .sc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .train-filters {
+      display: flex;
+      gap: 6px;
+    }
+    .filter-btn {
+      flex: 1;
+      padding: 6px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--emerald);
+      color: #020617;
+      border-color: var(--emerald);
+    }
+    .train-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+    .train-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+    }
+    .train-item:hover { border-color: var(--cyan); }
+    .t-badge {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .t-badge.att { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .t-badge.def { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    /* =========================================================================
+       DESKTOP LAYOUT (> 820px): SLEEK 100vh TWO-COLUMN BROADCAST VIEW
+       ========================================================================= */
+    @media (min-width: 821px) {
+      #app {
+        padding: 10px 16px;
+        gap: 10px;
+      }
+      .topbar {
+        height: 48px;
+        padding: 0 16px;
+      }
+      .brand-title { font-size: 24px; }
+      .mode-btn { font-size: 13px; padding: 6px 14px; }
+      .d-dot { width: 9px; height: 9px; }
+
+      .workspace {
+        flex-direction: row;
+        gap: 14px;
+      }
+      .stage-col {
+        flex: 1 1 auto;
+        gap: 8px;
+      }
+      .role-banner {
+        height: 40px;
+        padding: 0 14px;
+      }
+      .role-title { font-size: 19px; }
+      .scen-name { font-size: 13px; max-width: 240px; }
+      .tempo-pill { font-size: 12px; padding: 3px 10px; }
+
+      .dock {
+        flex: 0 0 340px;
+        max-height: none;
+        height: 100%;
+        padding: 14px;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .dock-upper {
+        justify-content: flex-start;
+      }
+      .dock-action-row,
+      .btn-cta-big,
+      .live-status-bar,
+      .sim-status-bar,
+      .btn-sec {
+        height: 48px;
+      }
+      .btn-cta-big { font-size: 16px; }
+      .btn-cta-big .kbd-hint { display: inline-block; }
+      .options-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .opt-card {
+        min-height: 76px;
+        padding: 12px;
+      }
+      .opt-label { font-size: 14px; }
+      .opt-sub {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .result-dock { gap: 12px; }
+      .res-score { font-size: 24px; }
+      .res-note { font-size: 13px; -webkit-line-clamp: 4; }
+      .btn-primary { height: 42px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="app">
+    <!-- 1. ULTRA-COMPACT TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚽</div>
+        <div class="brand-title">PITCH <span>IQ</span></div>
+      </div>
+
+      <div class="mode-switch">
+        <button id="tab-daily" class="mode-btn active" type="button">Daily 5</button>
+        <button id="tab-train" class="mode-btn" type="button">Train</button>
+      </div>
+
+      <div id="daily-dots" class="daily-dots" aria-label="Daily 5 Progress"></div>
+
+      <div class="top-actions">
+        <button id="btn-sfx" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- 2. MAIN WORKSPACE -->
+    <main class="workspace">
+      <!-- PITCH COLUMN -->
+      <section class="stage-col">
+        <!-- ULTRA-COMPACT ROLE BANNER -->
+        <div id="role-banner" class="role-banner">
+          <div class="role-left">
+            <span id="role-title" class="role-title">⚔️ ATTACKING • PICK THE PASS</span>
+          </div>
+          <div class="role-right">
+            <span id="scen-name" class="scen-name">3v2 Counter-Attack</span>
+            <span id="tempo-pill" class="tempo-pill">READY</span>
+          </div>
+        </div>
+
+        <!-- FLEXIBLE PITCH STAGE -->
+        <div id="pitch-stage" class="pitch-stage">
+          <canvas id="pitch-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- COMPACT BOTTOM DOCK (MOBILE) / RIGHT SIDEBAR (DESKTOP) -->
+      <aside class="dock">
+        <!-- SLOT 1: UPPER CONTENT (SWAPS IN-PLACE BETWEEN 2x2 OPTIONS & RESULT) -->
+        <div class="dock-upper">
+          <!-- PRE-PLAY / LIVE PLAY: 2x2 OPTION GRID -->
+          <div id="panel-options" class="dock-panel">
+            <div id="options-grid" class="options-grid"></div>
+          </div>
+
+          <!-- POST-PLAY RESULT SUMMARY -->
+          <div id="panel-result" class="dock-panel result-dock hidden">
+            <div class="res-row1">
+              <div class="res-score-wrap">
+                <div id="res-grade" class="res-grade">S</div>
+                <div class="res-score"><span id="res-score-num">9.4</span><span>/10</span></div>
+              </div>
+              <div class="res-pills">
+                <span id="res-xg" class="pill-xg">+0.64 xG</span>
+                <span id="res-out" class="pill-out">GOAL!</span>
+              </div>
+            </div>
+
+            <div class="res-metrics">
+              <div class="m-chip"><span id="m1-lbl">Vision</span><strong id="m1-val">96</strong></div>
+              <div class="m-chip"><span id="m2-lbl">Timing</span><strong id="m2-val">92</strong></div>
+              <div class="m-chip"><span id="m3-lbl">Safety</span><strong id="m3-val">94</strong></div>
+            </div>
+
+            <p id="res-note" class="res-note"></p>
+          </div>
+        </div>
+
+        <!-- SLOT 2: PERSISTENT BOTTOM ACTION ROW (EXACT SAME POSITION & HEIGHT) -->
+        <div class="dock-action-row">
+          <!-- Left Secondary Slot: Pre-Play / Live -->
+          <div id="action-sec-preplay" class="action-sec-slot">
+            <button id="btn-pause-toggle" class="btn-sec" type="button" title="Toggle Live Motion">⏸ PAUSE</button>
+          </div>
+
+          <!-- Left Secondary Slot: Result -->
+          <div id="action-sec-result" class="action-sec-slot hidden">
+            <button id="btn-teach" class="btn-sec teach-btn" type="button" title="Teach Tape (R)">TAPE</button>
+            <button id="btn-retry" class="btn-sec" type="button" title="Try Another Option">RETRY</button>
+          </div>
+
+          <!-- Right Primary CTA Slot: RUN LIVE (Pre-Play) / NEXT PLAY (Result) -->
+          <button id="btn-primary-cta" class="btn-cta-big" type="button">
+            <span id="btn-cta-label">▶ RUN LIVE</span>
+            <span id="btn-cta-hint" class="kbd-hint">SPACE</span>
+          </button>
+
+          <!-- Live Pulsing Tempo Bar (same slot & height during Live) -->
+          <div id="live-status-bar" class="live-status-bar hidden">
+            <div id="live-bar-fill" class="live-bar-fill"></div>
+            <span id="live-bar-text" class="live-bar-text">LIVE — PICK OPTION</span>
+          </div>
+
+          <!-- Simulating Status Bar (same slot & height during Simulation) -->
+          <div id="sim-status-bar" class="sim-status-bar hidden">
+            SIMULATING PLAY...
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- DAILY 5 SCORECARD MODAL -->
+  <div id="modal-scorecard" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">DAILY 5 SCORECARD</h2>
+        <button id="btn-close-sc" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="sc-big">
+        <div style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Pitch IQ Rating</div>
+        <div id="sc-avg" class="sc-avg">8.8</div>
+      </div>
+      <div id="sc-list" class="sc-list"></div>
+      <div class="res-actions">
+        <button id="btn-copy-sc" class="btn-primary" type="button">COPY RESULT</button>
+        <button id="btn-sc-train" class="btn-sec" type="button">TRAINING</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAINING GROUND MODAL -->
+  <div id="modal-train" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">TRAINING GROUND</h2>
+        <button id="btn-close-train" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="train-filters">
+        <button class="filter-btn active" data-filter="all" type="button">All (12)</button>
+        <button class="filter-btn" data-filter="attack" type="button">Attack (6)</button>
+        <button class="filter-btn" data-filter="defend" type="button">Defend (6)</button>
+      </div>
+      <div id="train-list" class="train-list"></div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. PROCEDURAL WEB AUDIO SFX ENGINE (iOS SAFARI SAFE)
+       ========================================================================= */
+    const SFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      },
+      tone(freq, dur, type = 'sine', gainVal = 0.12, slide = null) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + dur);
+          g.gain.setValueAtTime(gainVal, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        } catch (e) {}
+      },
+      kick() { this.tone(150, 0.11, 'triangle', 0.22, 48); },
+      whistle() { this.tone(2450, 0.14, 'sine', 0.08, 2200); },
+      goal() {
+        this.tone(523.25, 0.14, 'triangle', 0.15);
+        setTimeout(() => this.tone(659.25, 0.14, 'triangle', 0.15), 90);
+        setTimeout(() => this.tone(783.99, 0.28, 'triangle', 0.18), 180);
+      },
+      good() {
+        this.tone(587.33, 0.1, 'sine', 0.12);
+        setTimeout(() => this.tone(880, 0.18, 'sine', 0.14), 80);
+      },
+      bad() { this.tone(190, 0.22, 'sawtooth', 0.1, 110); },
+      click() { this.tone(680, 0.04, 'sine', 0.06); }
+    };
+
+    /* =========================================================================
+       2. 12 HANDCRAFTED TACTICAL SCENARIOS (6 ATTACKING, 6 DEFENDING)
+       Logical Pitch Coordinates: X in [0..100] (left to right), Y in [0..100] (top to bottom)
+       Attacking attacks toward X=100 (right on desktop, UP on portrait mobile).
+       Defending protects X=0 (left on desktop, BOTTOM on portrait mobile).
+       ========================================================================= */
+    const SCENARIOS = [
+      /* --- ATTACK 1: 3v2 Counter-Attack --- */
+      {
+        id: 'att-3v2',
+        type: 'attack',
+        title: '3v2 Counter-Attack',
+        tempo: 3.6,
+        controlledId: 'u1',
+        ballStart: { x: 56, y: 50 },
+        players: [
+          { id: 'u1', num: 10, team: 'you', x: 56, y: 50, vx: 3.2, vy: 0 },
+          { id: 'u2', num: 9,  team: 'you', x: 64, y: 24, vx: 4.5, vy: 1.0 },
+          { id: 'u3', num: 11, team: 'you', x: 62, y: 76, vx: 4.2, vy: -0.8 },
+          { id: 'd1', num: 4,  team: 'opp', x: 70, y: 42, vx: -1.5, vy: -1.2 },
+          { id: 'd2', num: 5,  team: 'opp', x: 72, y: 66, vx: -1.2, vy: 0.6 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 93, y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Through Ball to #9', sublabel: 'Split gap into space', tag: 'OPEN LANE',
+            target: { x: 84, y: 28 }, passType: 'through', swerve: -3, score: 9.6, xg: '+0.64 xG',
+            metrics: ['Vision', 98, 'Timing', 95, 'Safety', 94],
+            outcome: 'GOAL!', outcomeStyle: 'good', callout: 'TOP BINS!',
+            note: 'Perfect weight into the channel—beats #4 cleanly and puts #9 1v1 with the keeper.'
+          },
+          {
+            id: 'o2', label: 'Wide Pass to #11', sublabel: 'Stretch far side', tag: 'SAFE WIDE',
+            target: { x: 78, y: 74 }, passType: 'ground', swerve: 2, score: 7.4, xg: '+0.28 xG',
+            metrics: ['Vision', 76, 'Timing', 74, 'Safety', 82],
+            outcome: 'SAVED', outcomeStyle: 'mid', callout: 'KEEPER SAVE!',
+            note: 'Keeps the break alive, but #5 recovers to force #11 onto a tight angle.'
+          },
+          {
+            id: 'o3', label: 'Early Long Shot', sublabel: 'Strike from 28 yards', tag: 'LOW xG',
+            target: { x: 96, y: 48 }, passType: 'shot', swerve: 0, score: 4.2, xg: '+0.06 xG',
+            metrics: ['Vision', 38, 'Timing', 45, 'Safety', 44],
+            outcome: 'SAVED', outcomeStyle: 'bad', callout: 'WASTED 3v2!',
+            note: 'Shooting from range wastes a golden 3v2 numerical advantage.'
+          },
+          {
+            id: 'o4', label: 'Lob Over #4', sublabel: 'Chipped ball to box', tag: 'HIGH RISK',
+            target: { x: 86, y: 44 }, passType: 'lob', swerve: 0, score: 5.8, xg: '+0.14 xG',
+            metrics: ['Vision', 62, 'Timing', 54, 'Safety', 55],
+            outcome: 'CLEARED', outcomeStyle: 'bad', callout: 'GK CLAIMS!',
+            note: 'Lofted ball hangs too long, letting the keeper come out and claim it.'
+          }
+        ]
+      },
+
+      /* --- ATTACK 2: Breaking a Low Block --- */
+      {
+        id: 'att-lowblock',
+        type: 'attack',
+        title: 'Breaking a Low Block',
+        tempo: 3.8,
+        controlledId: 'u1',
+        ballStart: { x: 60, y: 56 },
+        players: [
+          { id: 'u1', num: 8,  team: 'you', x: 60, y: 56, vx: 1.0, vy: -0.5 },
+          { id: 'u2', num: 10, team: 'you', x: 76, y: 42, vx: 1.5, vy: 0.4 },
+          { id: 'u3', num: 7,  team: 'you', x: 74, y: 16, vx: 3.0, vy: 0.6 },
+          { id: 'u4', num: 9,  team: 'you', x: 84, y: 54, vx: 0.8, vy: -0.4 },
+          { id: 'd1', num: 6,  team: 'opp', x: 70, y: 50, vx: -0.5, vy: 0.2 },
+          { id: 'd2', num: 4,  team: 'opp', x: 80, y: 52, vx: 0, vy: 0 },
+          { id: 'd3', num: 3,  team: 'opp', x: 78, y: 30, vx: 0, vy: -0.8 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 94, y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Line-Breaker to #10', sublabel: 'Pocket between lines', tag: 'OPEN LANE',
+            target: { x: 77, y: 42 }, passType: 'ground', swerve: 0, score: 9.5, xg: '+0.52 xG',
+            metrics: ['Vision', 96, 'Timing', 95, 'Safety', 93],
+            outcome: 'GOAL!', outcomeStyle: 'good', callout: 'CLINICAL!',
+            note: 'Finds #10 in the half-space pocket, turning the back four immediately.'
+          },
+          {
+            id: 'o2', label: 'Diagonal to #7', sublabel: 'Switch to far wing', tag: 'WIDE SPACE',
+            target: { x: 82, y: 18 }, passType: 'lob', swerve: -4, score: 8.1, xg: '+0.31 xG',
+            metrics: ['Vision', 84, 'Timing', 78, 'Safety', 82],
+            outcome: 'CHANCE', outcomeStyle: 'mid', callout: 'DANGEROUS CROSS!',
+            note: 'Good switch to isolate #7, though the defense has a beat to shuffle across.'
+          },
+          {
+            id: 'o3', label: 'Force into #9', sublabel: 'Through double team', tag: 'TIGHT WINDOW',
+            target: { x: 84, y: 54 }, passType: 'ground', swerve: 0, score: 3.9, xg: '-0.12 xG',
+            metrics: ['Vision', 40, 'Timing', 38, 'Safety', 32],
+            outcome: 'INTERCEPTED', outcomeStyle: 'bad', callout: 'TURNOVER!',
+            note: 'Both #6 and #4 sit directly on the passing lane—easy interception.'
+          },
+          {
+            id: 'o4', label: 'Dribble at #6', sublabel: 'Carry into traffic', tag: 'HIGH RISK',
+            target: { x: 69, y: 52 }, passType: 'ground', swerve: 0, score: 4.8, xg: '-0.05 xG',
+            metrics: ['Vision', 46, 'Timing', 50, 'Safety', 45],
+            outcome: 'TACKLED', outcomeStyle: 'bad', callout: 'DISPOSSESSED!',
+            note: 'Running straight into the holding midfielder stalls the attack.'
+          }
+        ]
+      },
+
+      /* --- ATTACK 3: Overlap on the Wing --- */
+      {
+        id: 'att-overlap',
+        type: 'attack',
+        title: 'Overlap on the Wing',
+        tempo: 3.4,
+        controlledId: 'u1',
+        ballStart: { x: 66, y: 24 },
+        players: [
+          { id: 'u1', num: 7,  team: 'you', x: 66, y: 24, vx: 1.8, vy: 1.2 },
+          { id: 'u2', num: 2,  team: 'you', x: 68, y: 10, vx: 4.8, vy: 0.2 },
+          { id: 'u3', num: 9,  team: 'you', x: 82, y: 46, vx: 1.8, vy: 0 },
+          { id: 'd1', num: 3,  team: 'opp', x: 74, y: 26, vx: -0.4, vy: 0.6 },
+          { id: 'd2', num: 5,  team: 'opp', x: 83, y: 44, vx: 0.5, vy: 0 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 94, y: 48, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Slip Overlap #2', sublabel: 'Release fullback wide', tag: 'OPEN LANE',
+            target: { x: 85, y: 13 }, passType: 'through', swerve: 2, score: 9.4, xg: '+0.55 xG',
+            metrics: ['Vision', 94, 'Timing', 96, 'Safety', 92],
+            outcome: 'GOAL!', outcomeStyle: 'good', callout: 'BYLINE CUTBACK!',
+            note: 'Hitting #2 in stride behind the fullback creates an uncontested cutback.'
+          },
+          {
+            id: 'o2', label: 'Early Cross to #9', sublabel: 'Whip into box', tag: 'CONTESTED',
+            target: { x: 86, y: 46 }, passType: 'lob', swerve: 4, score: 6.5, xg: '+0.18 xG',
+            metrics: ['Vision', 66, 'Timing', 64, 'Safety', 65],
+            outcome: 'CLEARED', outcomeStyle: 'mid', callout: 'HEADED AWAY!',
+            note: '#5 is tightly marking #9—an early cross is low percentage.'
+          },
+          {
+            id: 'o3', label: 'Cut Inside & Shoot', sublabel: 'Curled effort far post', tag: 'TIGHT WINDOW',
+            target: { x: 95, y: 54 }, passType: 'shot', swerve: -5, score: 7.2, xg: '+0.22 xG',
+            metrics: ['Vision', 70, 'Timing', 74, 'Safety', 72],
+            outcome: 'SAVED', outcomeStyle: 'mid', callout: 'FINGERTIP SAVE!',
+            note: 'Decent strike, but the overlapping run was completely free.'
+          },
+          {
+            id: 'o4', label: 'Square Back Inside', sublabel: 'Reset possession', tag: 'TOO SAFE',
+            target: { x: 58, y: 42 }, passType: 'ground', swerve: 0, score: 5.0, xg: '+0.02 xG',
+            metrics: ['Vision', 45, 'Timing', 48, 'Safety', 85],
+            outcome: 'RESET', outcomeStyle: 'bad', callout: 'MOMENTUM LOST',
+            note: 'Safe pass, but it wastes a prime 2v1 overload on the flank.'
+          }
+        ]
+      },
+
+      /* --- ATTACK 4: Cutback in the Box --- */
+      {
+        id: 'att-cutback',
+        type: 'attack',
+        title: 'Cutback in the Box',
+        tempo: 3.2,
+        controlledId: 'u1',
+        ballStart: { x: 88, y: 78 },
+        players: [
+          { id: 'u1', num: 11, team: 'you', x: 88, y: 78, vx: 1.5, vy: -0.8 },
+          { id: 'u2', num: 8,  team: 'you', x: 76, y: 56, vx: 2.5, vy: -0.5 },
+          { id: 'u3', num: 9,  team: 'you', x: 87, y: 48, vx: 1.2, vy: 0.4 },
+          { id: 'd1', num: 2,  team: 'opp', x: 90, y: 66, vx: -0.5, vy: 0.5 },
+          { id: 'd2', num: 4,  team: 'opp', x: 89, y: 50, vx: 0, vy: 0.4 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 95, y: 58, vx: 0, vy: 0.6 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Cutback to #8', sublabel: 'Late arrival at pen spot', tag: 'OPEN LANE',
+            target: { x: 81, y: 54 }, passType: 'ground', swerve: 0, score: 9.7, xg: '+0.68 xG',
+            metrics: ['Vision', 98, 'Timing', 97, 'Safety', 95],
+            outcome: 'GOAL!', outcomeStyle: 'good', callout: 'PURE CLASS!',
+            note: 'Defenders dropped to the 6-yard box—#8 arrives completely unmarked.'
+          },
+          {
+            id: 'o2', label: 'Near-Post Shot', sublabel: 'Blast from tight angle', tag: 'LOW xG',
+            target: { x: 96, y: 58 }, passType: 'shot', swerve: 0, score: 4.5, xg: '+0.08 xG',
+            metrics: ['Vision', 42, 'Timing', 48, 'Safety', 46],
+            outcome: 'SAVED', outcomeStyle: 'bad', callout: 'ANGLE CLOSED!',
+            note: 'Keeper has the near post covered; pulling it back was the killer play.'
+          },
+          {
+            id: 'o3', label: 'Fizz Across to #9', sublabel: 'Through 6-yard crowd', tag: 'TIGHT WINDOW',
+            target: { x: 88, y: 48 }, passType: 'ground', swerve: 0, score: 5.9, xg: '+0.15 xG',
+            metrics: ['Vision', 60, 'Timing', 58, 'Safety', 52],
+            outcome: 'BLOCKED', outcomeStyle: 'bad', callout: 'BLOCKED!',
+            note: '#4 and the keeper clog the six-yard lane.'
+          },
+          {
+            id: 'o4', label: 'Chip Back Post', sublabel: 'Float over keeper', tag: 'HIGH RISK',
+            target: { x: 91, y: 36 }, passType: 'lob', swerve: -2, score: 6.2, xg: '+0.19 xG',
+            metrics: ['Vision', 64, 'Timing', 60, 'Safety', 60],
+            outcome: 'CLEARED', outcomeStyle: 'mid', callout: 'OVERHIT!',
+            note: 'No teammate is attacking the back post yet.'
+          }
+        ]
+      },
+
+      /* --- ATTACK 5: Switch of Play --- */
+      {
+        id: 'att-switch',
+        type: 'attack',
+        title: 'Switch of Play',
+        tempo: 3.7,
+        controlledId: 'u1',
+        ballStart: { x: 52, y: 78 },
+        players: [
+          { id: 'u1', num: 6,  team: 'you', x: 52, y: 78, vx: 1.0, vy: -0.6 },
+          { id: 'u2', num: 7,  team: 'you', x: 64, y: 16, vx: 3.6, vy: 0.4 },
+          { id: 'u3', num: 11, team: 'you', x: 66, y: 84, vx: 1.2, vy: 0 },
+          { id: 'd1', num: 8,  team: 'opp', x: 60, y: 74, vx: -1.6, vy: 0.5 },
+          { id: 'd2', num: 2,  team: 'opp', x: 68, y: 82, vx: -0.8, vy: 0 },
+          { id: 'd3', num: 5,  team: 'opp', x: 68, y: 54, vx: -0.4, vy: 0.6 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 93, y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Long Switch to #7', sublabel: 'Exploit weak side', tag: 'OPEN LANE',
+            target: { x: 75, y: 17 }, passType: 'lob', swerve: -5, score: 9.5, xg: '+0.54 xG',
+            metrics: ['Vision', 97, 'Timing', 94, 'Safety', 93],
+            outcome: 'GOAL!', outcomeStyle: 'good', callout: 'WORLD-CLASS SWITCH!',
+            note: 'Entire defense shifted ball-side—switching releases #7 into acres of space.'
+          },
+          {
+            id: 'o2', label: 'Short to #11', sublabel: 'Down the touchline', tag: 'TRAPPED',
+            target: { x: 67, y: 84 }, passType: 'ground', swerve: 0, score: 4.1, xg: '-0.08 xG',
+            metrics: ['Vision', 38, 'Timing', 44, 'Safety', 40],
+            outcome: 'INTERCEPTED', outcomeStyle: 'bad', callout: 'PINNED IN!',
+            note: '#11 is boxed in on the touchline by two defenders.'
+          },
+          {
+            id: 'o3', label: 'Central Bounce', sublabel: 'Play safe to midfield', tag: 'SAFE',
+            target: { x: 56, y: 54 }, passType: 'ground', swerve: 0, score: 7.0, xg: '+0.12 xG',
+            metrics: ['Vision', 68, 'Timing', 72, 'Safety', 88],
+            outcome: 'RETAINED', outcomeStyle: 'mid', callout: 'KEPT POSSESSION',
+            note: 'Safe retention, but misses the immediate kill-switch to the weak side.'
+          },
+          {
+            id: 'o4', label: 'Drive Through Press', sublabel: 'Split #8 on dribble', tag: 'HIGH RISK',
+            target: { x: 64, y: 68 }, passType: 'ground', swerve: 0, score: 4.6, xg: '-0.10 xG',
+            metrics: ['Vision', 44, 'Timing', 48, 'Safety', 38],
+            outcome: 'TACKLED', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
+            note: 'Dribbling into a crowded press risks a counter-attack.'
+          }
+        ]
+      },
+
+      /* --- ATTACK 6: Splitting the High Press --- */
+      {
+        id: 'att-press',
+        type: 'attack',
+        title: 'Splitting the High Press',
+        tempo: 3.3,
+        controlledId: 'u1',
+        ballStart: { x: 34, y: 52 },
+        players: [
+          { id: 'u1', num: 4,  team: 'you', x: 34, y: 52, vx: 0.8, vy: 0 },
+          { id: 'u2', num: 6,  team: 'you', x: 50, y: 46, vx: 1.5, vy: -0.6 },
+          { id: 'u3', num: 2,  team: 'you', x: 46, y: 18, vx: 2.0, vy: 0 },
+          { id: 'u4', num: 9,  team: 'you', x: 68, y: 52, vx: 2.2, vy: 0 },
+          { id: 'd1', num: 9,  team: 'opp', x: 42, y: 54, vx: -2.6, vy: -0.4 },
+          { id: 'd2', num: 10, team: 'opp', x: 48, y: 34, vx: -1.4, vy: 0.5 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 92, y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Split to Pivot #6', sublabel: 'Break first press line', tag: 'OPEN LANE',
+            target: { x: 53, y: 45 }, passType: 'ground', swerve: 0, score: 9.3, xg: '+0.42 xG',
+            metrics: ['Vision', 94, 'Timing', 93, 'Safety', 90],
+            outcome: 'BREAK!', outcomeStyle: 'good', callout: 'PRESS BROKEN!',
+            note: 'Crisp vertical pass takes both pressing forwards out of the game.'
+          },
+          {
+            id: 'o2', label: 'Wide to Fullback #2', sublabel: 'Escape to flank', tag: 'SAFE WIDE',
+            target: { x: 49, y: 19 }, passType: 'ground', swerve: -2, score: 7.8, xg: '+0.20 xG',
+            metrics: ['Vision', 78, 'Timing', 76, 'Safety', 84],
+            outcome: 'ESCAPED', outcomeStyle: 'mid', callout: 'CLEAN OUTLET',
+            note: 'Reliable outlet, though #10 can curve his run to press #2.'
+          },
+          {
+            id: 'o3', label: 'Long Direct to #9', sublabel: 'Skip midfield', tag: '50/50 BALL',
+            target: { x: 72, y: 52 }, passType: 'lob', swerve: 0, score: 6.1, xg: '+0.11 xG',
+            metrics: ['Vision', 62, 'Timing', 60, 'Safety', 60],
+            outcome: 'CONTESTED', outcomeStyle: 'mid', callout: 'AERIAL DUEL',
+            note: 'Bypasses pressure, but surrenders control on a 50/50 aerial duel.'
+          },
+          {
+            id: 'o4', label: 'Hold & Turn', sublabel: 'Shield from #9', tag: 'HIGH RISK',
+            target: { x: 32, y: 56 }, passType: 'ground', swerve: 0, score: 3.4, xg: '-0.35 xG',
+            metrics: ['Vision', 30, 'Timing', 34, 'Safety', 28],
+            outcome: 'DISPOSSESSED', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
+            note: 'Dwelling on the ball in your own third invites a catastrophic turnover.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 1: 2v2 Transition --- */
+      {
+        id: 'def-2v2',
+        type: 'defend',
+        title: '2v2 Transition',
+        tempo: 3.5,
+        controlledId: 'u1',
+        ballStart: { x: 44, y: 42 },
+        players: [
+          { id: 'u1', num: 4,  team: 'you', x: 30, y: 46, vx: -1.4, vy: 0 },
+          { id: 'u2', num: 5,  team: 'you', x: 32, y: 70, vx: -1.5, vy: -0.4 },
+          { id: 'o1', num: 10, team: 'opp', x: 44, y: 42, vx: -3.2, vy: 0.4 },
+          { id: 'o2', num: 9,  team: 'opp', x: 40, y: 24, vx: -4.2, vy: 0.8 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 7,  y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Delay & Cut Lane', sublabel: 'Shadow pass to #9', tag: 'COVER SHADOW',
+            moveTarget: { x: 25, y: 38 }, coverTarget: { x: 40, y: 24 }, score: 9.5, xg: '-0.58 xG',
+            metrics: ['Position', 96, 'Timing', 95, 'Discipline', 94],
+            outcome: 'STOPPED!', outcomeStyle: 'good', callout: 'TEXTBOOK DELAY!',
+            note: 'Jockeying while blocking the through-ball lane buys time for recovery.'
+          },
+          {
+            id: 'o2', label: 'Dive In at #10', sublabel: 'Step up & tackle', tag: 'HIGH RISK',
+            moveTarget: { x: 40, y: 42 }, coverTarget: { x: 44, y: 42 }, score: 3.8, xg: '+0.48 xG',
+            metrics: ['Position', 36, 'Timing', 40, 'Discipline', 32],
+            outcome: 'BEATEN!', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
+            note: 'Lunging in 2v2 lets #10 slip the pass cleanly behind you.'
+          },
+          {
+            id: 'o3', label: 'Drop to 6-Yard Box', sublabel: 'Give up space', tag: 'TOO DEEP',
+            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 44, y: 42 }, score: 5.9, xg: '+0.22 xG',
+            metrics: ['Position', 58, 'Timing', 60, 'Discipline', 62],
+            outcome: 'SHOT FACED', outcomeStyle: 'mid', callout: 'FREE SHOT!',
+            note: 'Retreating too deep hands #10 an uncontested shot from the edge.'
+          },
+          {
+            id: 'o4', label: 'Sprint Wide to #9', sublabel: 'Abandon central lane', tag: 'GAP OPEN',
+            moveTarget: { x: 28, y: 24 }, coverTarget: { x: 40, y: 24 }, score: 4.5, xg: '+0.39 xG',
+            metrics: ['Position', 44, 'Timing', 46, 'Discipline', 42],
+            outcome: 'CONCEDED', outcomeStyle: 'bad', callout: 'MIDDLE WIDE OPEN!',
+            note: 'Leaving the center open lets the ball carrier waltz straight to goal.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 2: Cut the Split Pass --- */
+      {
+        id: 'def-split',
+        type: 'defend',
+        title: 'Cut the Split Pass',
+        tempo: 3.4,
+        controlledId: 'u1',
+        ballStart: { x: 42, y: 54 },
+        players: [
+          { id: 'u1', num: 6,  team: 'you', x: 32, y: 60, vx: -0.6, vy: -0.6 },
+          { id: 'u2', num: 4,  team: 'you', x: 22, y: 44, vx: 0, vy: 0 },
+          { id: 'o1', num: 8,  team: 'opp', x: 42, y: 54, vx: -1.4, vy: -0.4 },
+          { id: 'o2', num: 10, team: 'opp', x: 24, y: 52, vx: -0.8, vy: 0 },
+          { id: 'o3', num: 7,  team: 'opp', x: 34, y: 82, vx: -1.8, vy: 0 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 7,  y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Screen Pocket #10', sublabel: 'Sit in central lane', tag: 'COVER SHADOW',
+            moveTarget: { x: 31, y: 53 }, coverTarget: { x: 24, y: 52 }, score: 9.6, xg: '-0.52 xG',
+            metrics: ['Position', 97, 'Timing', 95, 'Discipline', 96],
+            outcome: 'INTERCEPTED!', outcomeStyle: 'good', callout: 'CLEAN INTERCEPTION!',
+            note: 'Closing the central passing lane intercepts the killer split pass.'
+          },
+          {
+            id: 'o2', label: 'Press Ball Carrier', sublabel: 'Jump out at #8', tag: 'HIGH RISK',
+            moveTarget: { x: 39, y: 55 }, coverTarget: { x: 42, y: 54 }, score: 4.4, xg: '+0.36 xG',
+            metrics: ['Position', 42, 'Timing', 46, 'Discipline', 40],
+            outcome: 'SPLIT!', outcomeStyle: 'bad', callout: 'PLAYED AROUND!',
+            note: 'Stepping out opens the exact seam #10 is waiting to receive in.'
+          },
+          {
+            id: 'o3', label: 'Drift Wide to #7', sublabel: 'Cover flank', tag: 'WRONG PRIORITY',
+            moveTarget: { x: 30, y: 74 }, coverTarget: { x: 34, y: 82 }, score: 4.9, xg: '+0.31 xG',
+            metrics: ['Position', 48, 'Timing', 50, 'Discipline', 48],
+            outcome: 'SPLIT!', outcomeStyle: 'bad', callout: 'CENTER EXPOSED!',
+            note: 'Always protect the central half-space before worrying about the touchline.'
+          },
+          {
+            id: 'o4', label: 'Drop Onto #4', sublabel: 'Flatten back line', tag: 'PASSIVE',
+            moveTarget: { x: 23, y: 58 }, coverTarget: { x: 24, y: 52 }, score: 6.4, xg: '+0.12 xG',
+            metrics: ['Position', 64, 'Timing', 62, 'Discipline', 68],
+            outcome: 'TURNED', outcomeStyle: 'mid', callout: 'TOO PASSIVE',
+            note: 'Lets #10 receive freely on the turn at the top of the box.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 3: Stop the Cutback --- */
+      {
+        id: 'def-cutback',
+        type: 'defend',
+        title: 'Stop the Cutback',
+        tempo: 3.2,
+        controlledId: 'u1',
+        ballStart: { x: 14, y: 20 },
+        players: [
+          { id: 'u1', num: 6,  team: 'you', x: 24, y: 42, vx: -1.2, vy: 0.4 },
+          { id: 'u2', num: 4,  team: 'you', x: 14, y: 48, vx: -0.4, vy: 0 },
+          { id: 'o1', num: 7,  team: 'opp', x: 14, y: 20, vx: -1.0, vy: 1.0 },
+          { id: 'o2', num: 8,  team: 'opp', x: 26, y: 50, vx: -2.4, vy: -0.2 },
+          { id: 'o3', num: 9,  team: 'opp', x: 13, y: 52, vx: -0.5, vy: 0 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 6,  y: 42, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Track Late Runner #8', sublabel: 'Lock penalty spot', tag: 'COVER SHADOW',
+            moveTarget: { x: 20, y: 46 }, coverTarget: { x: 26, y: 50 }, score: 9.7, xg: '-0.66 xG',
+            metrics: ['Position', 98, 'Timing', 96, 'Discipline', 97],
+            outcome: 'BLOCKED!', outcomeStyle: 'good', callout: 'CLUTCH CLEARANCE!',
+            note: 'Tracking the late midfield runner completely neutralizes the cutback.'
+          },
+          {
+            id: 'o2', label: 'Chase Winger #7', sublabel: 'Double ball wide', tag: 'HIGH RISK',
+            moveTarget: { x: 15, y: 27 }, coverTarget: { x: 14, y: 20 }, score: 4.0, xg: '+0.52 xG',
+            metrics: ['Position', 38, 'Timing', 42, 'Discipline', 36],
+            outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'WIDE OPEN #8!',
+            note: 'Ball-watching leaves #8 completely unmarked at the penalty spot.'
+          },
+          {
+            id: 'o3', label: 'Drop to Goal Line', sublabel: 'Stand with #4', tag: 'TOO DEEP',
+            moveTarget: { x: 12, y: 44 }, coverTarget: { x: 13, y: 52 }, score: 5.2, xg: '+0.35 xG',
+            metrics: ['Position', 50, 'Timing', 54, 'Discipline', 52],
+            outcome: 'SHOT FACED', outcomeStyle: 'bad', callout: 'FREE CUTBACK!',
+            note: '#4 already has the striker—dropping deep leaves the cutback zone empty.'
+          },
+          {
+            id: 'o4', label: 'Hold Edge of Box', sublabel: 'Wait for rebound', tag: 'PASSIVE',
+            moveTarget: { x: 26, y: 38 }, coverTarget: { x: 26, y: 50 }, score: 6.1, xg: '+0.18 xG',
+            metrics: ['Position', 60, 'Timing', 62, 'Discipline', 60],
+            outcome: 'DANGER', outcomeStyle: 'mid', callout: 'TOO LATE!',
+            note: 'Standing still lets #8 run right past your blind shoulder.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 4: Press vs Hold 1v2 --- */
+      {
+        id: 'def-1v2',
+        type: 'defend',
+        title: 'Press vs Hold 1v2',
+        tempo: 3.4,
+        controlledId: 'u1',
+        ballStart: { x: 38, y: 74 },
+        players: [
+          { id: 'u1', num: 2,  team: 'you', x: 26, y: 70, vx: -1.0, vy: 0.4 },
+          { id: 'u2', num: 4,  team: 'you', x: 22, y: 48, vx: -0.6, vy: 0.6 },
+          { id: 'o1', num: 11, team: 'opp', x: 38, y: 74, vx: -2.6, vy: -0.8 },
+          { id: 'o2', num: 3,  team: 'opp', x: 36, y: 90, vx: -3.8, vy: 0 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 7,  y: 50, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Show Inside & Delay', sublabel: 'Force into help (#4)', tag: 'COVER SHADOW',
+            moveTarget: { x: 24, y: 75 }, coverTarget: { x: 36, y: 90 }, score: 9.4, xg: '-0.48 xG',
+            metrics: ['Position', 95, 'Timing', 94, 'Discipline', 94],
+            outcome: 'STOPPED!', outcomeStyle: 'good', callout: 'ELITE 1v2 DEFENDING!',
+            note: 'Holding your ground denies the overlap and funnels #11 into support.'
+          },
+          {
+            id: 'o2', label: 'Commit to #11', sublabel: 'Jump out early', tag: 'HIGH RISK',
+            moveTarget: { x: 34, y: 72 }, coverTarget: { x: 38, y: 74 }, score: 4.1, xg: '+0.41 xG',
+            metrics: ['Position', 40, 'Timing', 42, 'Discipline', 38],
+            outcome: 'OVERLAPPED!', outcomeStyle: 'bad', callout: 'EXPOSED!',
+            note: 'Jumping out leaves the overlapping fullback clean through down the line.'
+          },
+          {
+            id: 'o3', label: 'Follow Overlap #3', sublabel: 'Track outside runner', tag: 'GAP OPEN',
+            moveTarget: { x: 26, y: 86 }, coverTarget: { x: 36, y: 90 }, score: 5.3, xg: '+0.29 xG',
+            metrics: ['Position', 52, 'Timing', 54, 'Discipline', 52],
+            outcome: 'CUT INSIDE', outcomeStyle: 'bad', callout: 'FREE DRIVE IN!',
+            note: 'Chasing the decoy runner gives #11 a free lane straight into the box.'
+          },
+          {
+            id: 'o4', label: 'Backpedal to Box', sublabel: 'Retreat deep', tag: 'PASSIVE',
+            moveTarget: { x: 14, y: 70 }, coverTarget: { x: 38, y: 74 }, score: 6.6, xg: '+0.14 xG',
+            metrics: ['Position', 66, 'Timing', 64, 'Discipline', 70],
+            outcome: 'CROSS ALLOWED', outcomeStyle: 'mid', callout: 'TOO DEEP',
+            note: 'Safe from being beaten, but allows an unpressured delivery.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 5: Tracking Back-Post Run --- */
+      {
+        id: 'def-backpost',
+        type: 'defend',
+        title: 'Tracking Back-Post Run',
+        tempo: 3.3,
+        controlledId: 'u1',
+        ballStart: { x: 22, y: 16 },
+        players: [
+          { id: 'u1', num: 3,  team: 'you', x: 20, y: 66, vx: -1.4, vy: -0.4 },
+          { id: 'u2', num: 5,  team: 'you', x: 16, y: 44, vx: -0.5, vy: 0 },
+          { id: 'o1', num: 7,  team: 'opp', x: 22, y: 16, vx: -0.8, vy: 0.6 },
+          { id: 'o2', num: 9,  team: 'opp', x: 18, y: 46, vx: -1.0, vy: 0 },
+          { id: 'o3', num: 11, team: 'opp', x: 24, y: 74, vx: -3.2, vy: -1.2 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 7,  y: 44, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Goal-Side of #11', sublabel: 'Tuck inside back post', tag: 'COVER SHADOW',
+            moveTarget: { x: 13, y: 60 }, coverTarget: { x: 24, y: 74 }, score: 9.6, xg: '-0.61 xG',
+            metrics: ['Position', 97, 'Timing', 96, 'Discipline', 95],
+            outcome: 'CLEARED!', outcomeStyle: 'good', callout: 'BACK POST LOCKED!',
+            note: 'Getting goal-side and inside #11 lets you clear the far-post cross cleanly.'
+          },
+          {
+            id: 'o2', label: 'Watch Ball & Hold', sublabel: 'Stay high on flank', tag: 'BLINDSIDED',
+            moveTarget: { x: 22, y: 64 }, coverTarget: { x: 22, y: 16 }, score: 3.7, xg: '+0.55 xG',
+            metrics: ['Position', 35, 'Timing', 38, 'Discipline', 34],
+            outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'BLINDSIDED!',
+            note: '#11 ghosts in behind you for a free tap-in at the back post.'
+          },
+          {
+            id: 'o3', label: 'Pinch Onto #9', sublabel: 'Help center-back', tag: 'WRONG MAN',
+            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 18, y: 46 }, score: 4.8, xg: '+0.42 xG',
+            metrics: ['Position', 46, 'Timing', 50, 'Discipline', 46],
+            outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'FAR POST OPEN!',
+            note: '#5 already has #9 covered—leaving the back post is fatal.'
+          },
+          {
+            id: 'o4', label: 'Step Up for Offside', sublabel: 'Push line out', tag: 'HIGH RISK',
+            moveTarget: { x: 25, y: 58 }, coverTarget: { x: 24, y: 74 }, score: 4.3, xg: '+0.38 xG',
+            metrics: ['Position', 42, 'Timing', 44, 'Discipline', 40],
+            outcome: 'BEATEN!', outcomeStyle: 'bad', callout: 'TIMING OFF!',
+            note: 'Stepping up without the rest of the line plays #11 completely onside.'
+          }
+        ]
+      },
+
+      /* --- DEFEND 6: Forcing Winger Wide --- */
+      {
+        id: 'def-winger',
+        type: 'defend',
+        title: 'Forcing Winger Wide',
+        tempo: 3.5,
+        controlledId: 'u1',
+        ballStart: { x: 34, y: 24 },
+        players: [
+          { id: 'u1', num: 3,  team: 'you', x: 24, y: 28, vx: -0.8, vy: -0.4 },
+          { id: 'u2', num: 4,  team: 'you', x: 18, y: 48, vx: -0.4, vy: 0 },
+          { id: 'o1', num: 7,  team: 'opp', x: 34, y: 24, vx: -2.8, vy: 1.4 },
+          { id: 'o2', num: 9,  team: 'opp', x: 20, y: 50, vx: -0.6, vy: 0 },
+          { id: 'gk', num: 1,  team: 'gk',  x: 7,  y: 48, vx: 0, vy: 0 }
+        ],
+        options: [
+          {
+            id: 'o1', label: 'Show Down the Line', sublabel: 'Shut off inside foot', tag: 'COVER SHADOW',
+            moveTarget: { x: 24, y: 31 }, coverTarget: { x: 34, y: 24 }, score: 9.5, xg: '-0.49 xG',
+            metrics: ['Position', 96, 'Timing', 94, 'Discipline', 95],
+            outcome: 'FORCED WIDE!', outcomeStyle: 'good', callout: 'LOCKED DOWN!',
+            note: 'Angling your body to block the inside lane forces #7 onto his weaker side.'
+          },
+          {
+            id: 'o2', label: 'Show Inside to #4', sublabel: 'Protect touchline', tag: 'DANGEROUS',
+            moveTarget: { x: 24, y: 19 }, coverTarget: { x: 34, y: 24 }, score: 4.6, xg: '+0.36 xG',
+            metrics: ['Position', 44, 'Timing', 48, 'Discipline', 45],
+            outcome: 'SHOT FACED', outcomeStyle: 'bad', callout: 'CURLED TOP BINS!',
+            note: 'Giving an inverted winger the inside lane invites a curled shot on goal.'
+          },
+          {
+            id: 'o3', label: 'Slide Tackle Early', sublabel: 'Lunge at #7', tag: 'HIGH RISK',
+            moveTarget: { x: 31, y: 25 }, coverTarget: { x: 34, y: 24 }, score: 3.5, xg: '+0.50 xG',
+            metrics: ['Position', 34, 'Timing', 36, 'Discipline', 30],
+            outcome: 'PENALTY!', outcomeStyle: 'bad', callout: 'SOLD YOURSELF!',
+            note: 'Diving in at full speed lets the winger chop past you effortlessly.'
+          },
+          {
+            id: 'o4', label: 'Drop to 6-Yard Line', sublabel: 'Give up box entry', tag: 'TOO DEEP',
+            moveTarget: { x: 13, y: 32 }, coverTarget: { x: 34, y: 24 }, score: 5.8, xg: '+0.20 xG',
+            metrics: ['Position', 58, 'Timing', 56, 'Discipline', 60],
+            outcome: 'BOX ENTRY', outcomeStyle: 'mid', callout: 'TOO MUCH SPACE',
+            note: 'Retreating too far lets the winger carry right into the danger zone.'
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3. CORE STATE & DOM REFERENCES
+       ========================================================================= */
+    const LW = 960;
+    const LH = 580;
+    const PAD_X = 44;
+    const PAD_Y = 30;
+    function toPxX(lx) { return PAD_X + (lx / 100) * (LW - PAD_X * 2); }
+    function toPxY(ly) { return PAD_Y + (ly / 100) * (LH - PAD_Y * 2); }
+
+    const pitchStage = document.getElementById('pitch-stage');
+    const canvas = document.getElementById('pitch-canvas');
+    const ctx = canvas.getContext('2d');
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+
+    const ui = {
+      tabDaily: document.getElementById('tab-daily'),
+      tabTrain: document.getElementById('tab-train'),
+      dailyDots: document.getElementById('daily-dots'),
+      btnSfx: document.getElementById('btn-sfx'),
+      roleBanner: document.getElementById('role-banner'),
+      roleTitle: document.getElementById('role-title'),
+      scenName: document.getElementById('scen-name'),
+      tempoPill: document.getElementById('tempo-pill'),
+      panelOptions: document.getElementById('panel-options'),
+      optionsGrid: document.getElementById('options-grid'),
+      panelResult: document.getElementById('panel-result'),
+      resGrade: document.getElementById('res-grade'),
+      resScoreNum: document.getElementById('res-score-num'),
+      resXg: document.getElementById('res-xg'),
+      resOut: document.getElementById('res-out'),
+      m1Lbl: document.getElementById('m1-lbl'), m1Val: document.getElementById('m1-val'),
+      m2Lbl: document.getElementById('m2-lbl'), m2Val: document.getElementById('m2-val'),
+      m3Lbl: document.getElementById('m3-lbl'), m3Val: document.getElementById('m3-val'),
+      resNote: document.getElementById('res-note'),
+      actionSecPreplay: document.getElementById('action-sec-preplay'),
+      actionSecResult: document.getElementById('action-sec-result'),
+      btnPauseToggle: document.getElementById('btn-pause-toggle'),
+      btnPrimaryCta: document.getElementById('btn-primary-cta'),
+      btnCtaLabel: document.getElementById('btn-cta-label'),
+      btnCtaHint: document.getElementById('btn-cta-hint'),
+      liveStatusBar: document.getElementById('live-status-bar'),
+      liveBarFill: document.getElementById('live-bar-fill'),
+      liveBarText: document.getElementById('live-bar-text'),
+      simStatusBar: document.getElementById('sim-status-bar'),
+      btnTeach: document.getElementById('btn-teach'),
+      btnRetry: document.getElementById('btn-retry'),
+      modalSc: document.getElementById('modal-scorecard'),
+      scAvg: document.getElementById('sc-avg'),
+      scList: document.getElementById('sc-list'),
+      btnCloseSc: document.getElementById('btn-close-sc'),
+      btnCopySc: document.getElementById('btn-copy-sc'),
+      btnScTrain: document.getElementById('btn-sc-train'),
+      modalTrain: document.getElementById('modal-train'),
+      trainList: document.getElementById('train-list'),
+      btnCloseTrain: document.getElementById('btn-close-train')
+    };
+
+    const state = {
+      mode: 'daily', // 'daily' | 'train'
+      phase: 'preplay', // 'preplay' | 'live' | 'simulating' | 'result' | 'teachtape'
+      isMobilePortrait: false,
+      viewW: 960,
+      viewH: 580,
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0,
+      visLenX: 960,
+      cameraPanX: 0,
+
+      dailyQueue: [],
+      dailyIndex: 0,
+      dailyResults: [],
+
+      scenario: null,
+      chosenOpt: null,
+      hoveredOptId: null,
+      isRetry: false,
+
+      players: {},
+      ball: { x: 50, y: 50, z: 0, spin: 0 },
+      ballTrail: [],
+      particles: [],
+      confetti: [],
+      netRipple: 0,
+
+      liveElapsed: 0,
+      simElapsed: 0,
+      simDuration: 1.95,
+      hitStop: 0,
+      screenShake: 0,
+      callout: null,
+      lastTime: 0,
+      reticleScale: {}
+    };
+
+    /* =========================================================================
+       4. RESPONSIVE CANVAS SIZING (EXACT FLEX FIT, ZERO OVERFLOW)
+       ========================================================================= */
+    function resizeCanvas() {
+      const rect = pitchStage.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.viewW = rect.width;
+      state.viewH = rect.height;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.isMobilePortrait = window.innerWidth <= 820 && window.innerHeight > window.innerWidth;
+
+      if (state.isMobilePortrait) {
+        // Pitch width (LH=580) fills mobile screen width edge-to-edge
+        state.scale = state.viewW / LH;
+        state.visLenX = state.viewH / state.scale;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        updateCameraTarget(true);
+      } else {
+        state.scale = Math.min(state.viewW / LW, state.viewH / LH);
+        state.offsetX = (state.viewW - LW * state.scale) / 2;
+        state.offsetY = (state.viewH - LH * state.scale) / 2;
+      }
+
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+
+    function updateCameraTarget(instant = false) {
+      if (!state.isMobilePortrait || !state.scenario) return;
+      const maxPan = Math.max(0, LW - state.visLenX);
+      const focusX = toPxX(state.ball.x);
+      // Bias slightly toward attacking/defending goal
+      const bias = state.scenario.type === 'attack' ? 85 : -85;
+      const target = Math.max(0, Math.min(maxPan, (focusX + bias) - state.visLenX * 0.5));
+      if (instant) state.cameraPanX = target;
+      else state.cameraPanX += (target - state.cameraPanX) * 0.1;
+    }
+
+    /* =========================================================================
+       5. DAILY 5 (DATE-SEEDED) & TRAINING GROUND
+       ========================================================================= */
+    function seededRng(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function buildDailyQueue() {
+      const d = new Date();
+      const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const rng = seededRng(seed);
+      const att = [...SCENARIOS.filter(s => s.type === 'attack')].sort(() => rng() - 0.5);
+      const def = [...SCENARIOS.filter(s => s.type === 'defend')].sort(() => rng() - 0.5);
+      return [att[0], def[0], att[1], def[1], att[2]];
+    }
+
+    function startDaily5() {
+      state.mode = 'daily';
+      ui.tabDaily.classList.add('active');
+      ui.tabTrain.classList.remove('active');
+      ui.dailyDots.style.display = 'flex';
+      if (!state.dailyQueue.length) state.dailyQueue = buildDailyQueue();
+      renderDailyDots();
+      loadScenario(state.dailyQueue[state.dailyIndex], false);
+    }
+
+    function renderDailyDots() {
+      ui.dailyDots.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'd-dot';
+        const res = state.dailyResults[i];
+        if (res) {
+          dot.classList.add(res.score >= 9 ? 'done-s' : res.score >= 7.5 ? 'done-a' : res.score >= 5.5 ? 'done-b' : 'done-c');
+        } else if (i === state.dailyIndex && state.mode === 'daily') {
+          dot.classList.add('current');
+        }
+        ui.dailyDots.appendChild(dot);
+      }
+    }
+
+    function renderTrainingList(filter = 'all') {
+      ui.trainList.innerHTML = '';
+      SCENARIOS.filter(s => filter === 'all' || s.type === filter).forEach(sc => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'train-item';
+        btn.innerHTML = `
+          <div>
+            <div style="font-size:13px;font-weight:800;">${sc.title}</div>
+            <div style="font-size:10px;color:#94a3b8;">${sc.type === 'attack' ? 'Pick the killer pass' : 'Stop the attack'}</div>
+          </div>
+          <span class="t-badge ${sc.type === 'attack' ? 'att' : 'def'}">${sc.type}</span>
+        `;
+        btn.addEventListener('click', () => {
+          SFX.click();
+          state.mode = 'train';
+          ui.tabTrain.classList.add('active');
+          ui.tabDaily.classList.remove('active');
+          ui.dailyDots.style.display = 'none';
+          ui.modalTrain.classList.add('hidden');
+          loadScenario(sc, false);
+        });
+        ui.trainList.appendChild(btn);
+      });
+    }
+
+    /* =========================================================================
+       6. SCENARIO LOADER & OPTION CARDS
+       ========================================================================= */
+    // Deterministic human appearance palettes (skin tones, hair styles, hair colors)
+    const SKIN_TONES = ['#f6d5b8', '#e5b58d', '#c68b59', '#9d643d', '#6e4226', '#f0c4a0'];
+    const HAIR_COLORS = ['#18181b', '#3b2416', '#6b4423', '#b45309', '#1e293b', '#271a12'];
+    const HAIR_STYLES = ['fade', 'afro', 'swept', 'headband', 'buzz'];
+
+    function getPlayerAppearance(p) {
+      const h = (p.num * 37 + (p.id ? p.id.charCodeAt(0) : 7)) % 97;
+      return {
+        skin: SKIN_TONES[h % SKIN_TONES.length],
+        hairColor: HAIR_COLORS[(h >> 1) % HAIR_COLORS.length],
+        hairStyle: HAIR_STYLES[(h >> 2) % HAIR_STYLES.length]
+      };
+    }
+
+    function resetEntities(sc) {
+      state.players = {};
+      sc.players.forEach(p => {
+        const initAngle = (Math.abs(p.vx) > 0.05 || Math.abs(p.vy) > 0.05)
+          ? Math.atan2(p.vy, p.vx)
+          : (sc.type === 'attack' ? 0 : Math.PI);
+        state.players[p.id] = {
+          x: p.x,
+          y: p.y,
+          vx: p.vx,
+          vy: p.vy,
+          speed: 0,
+          angle: initAngle,
+          stride: 0,
+          facing: sc.type === 'attack' ? 1 : -1,
+          kickTimer: 0,
+          tackleTimer: 0,
+          diveTimer: 0,
+          diveDir: 1,
+          appearance: getPlayerAppearance(p)
+        };
+      });
+      state.ball = { x: sc.ballStart.x, y: sc.ballStart.y, z: 0, spin: 0 };
+      state.ballTrail = [];
+      state.particles = [];
+      state.callout = null;
+      state.netRipple = 0;
+      state.reticleScale = {};
+      sc.options.forEach(o => { state.reticleScale[o.id] = 1; });
+    }
+
+    function syncActionRow() {
+      const ph = state.phase;
+      ui.actionSecPreplay.classList.add('hidden');
+      ui.actionSecResult.classList.add('hidden');
+      ui.btnPrimaryCta.classList.add('hidden');
+      ui.liveStatusBar.classList.add('hidden');
+      ui.simStatusBar.classList.add('hidden');
+
+      if (ph === 'preplay') {
+        ui.actionSecPreplay.classList.remove('hidden');
+        ui.btnPauseToggle.textContent = '⏸ PAUSED';
+        ui.btnPauseToggle.classList.add('active-pause');
+        ui.btnPrimaryCta.classList.remove('hidden');
+        ui.btnCtaLabel.textContent = '▶ RUN LIVE';
+        ui.btnCtaHint.textContent = 'SPACE';
+      } else if (ph === 'live') {
+        ui.actionSecPreplay.classList.remove('hidden');
+        ui.btnPauseToggle.textContent = '⏸ PAUSE';
+        ui.btnPauseToggle.classList.remove('active-pause');
+        ui.liveStatusBar.classList.remove('hidden');
+      } else if (ph === 'simulating') {
+        ui.simStatusBar.classList.remove('hidden');
+        ui.simStatusBar.textContent = 'SIMULATING PLAY...';
+      } else if (ph === 'teachtape') {
+        ui.simStatusBar.classList.remove('hidden');
+        ui.simStatusBar.textContent = '★ TEACH TAPE REPLAY...';
+      } else if (ph === 'result') {
+        ui.actionSecResult.classList.remove('hidden');
+        ui.btnPrimaryCta.classList.remove('hidden');
+        ui.btnCtaLabel.textContent = (state.mode === 'daily' && state.dailyIndex === 4)
+          ? 'VIEW SCORECARD →'
+          : 'NEXT PLAY →';
+        ui.btnCtaHint.textContent = 'ENTER';
+      }
+    }
+
+    function loadScenario(sc, isRetry = false) {
+      state.scenario = sc;
+      state.chosenOpt = null;
+      state.hoveredOptId = null;
+      state.isRetry = isRetry;
+      state.phase = 'preplay';
+      state.liveElapsed = 0;
+      state.simElapsed = 0;
+      state.hitStop = 0;
+      state.screenShake = 0;
+
+      resetEntities(sc);
+      updateCameraTarget(true);
+
+      const isAtt = sc.type === 'attack';
+      ui.roleBanner.classList.toggle('is-defend', !isAtt);
+      pitchStage.classList.toggle('is-defend', !isAtt);
+      ui.roleTitle.textContent = isAtt ? '⚔️ ATTACKING • PICK THE PASS' : '🛡️ DEFENDING • STOP THE PLAY';
+      ui.scenName.textContent = sc.title;
+      ui.tempoPill.textContent = 'READY';
+      ui.tempoPill.classList.remove('urgent');
+
+      // Show 2x2 Options, hide Result Dock
+      ui.panelOptions.classList.remove('hidden');
+      ui.panelResult.classList.add('hidden');
+      ui.liveStatusBar.classList.remove('urgent');
+      ui.liveBarFill.style.width = '100%';
+
+      syncActionRow();
+      renderOptionCards();
+      renderDailyDots();
+    }
+
+    function renderOptionCards() {
+      ui.optionsGrid.innerHTML = '';
+      const isDef = state.scenario.type === 'defend';
+      state.scenario.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `opt-card ${isDef ? 'def-card' : ''}`;
+        btn.dataset.optId = opt.id;
+        btn.innerHTML = `
+          <div class="opt-top">
+            <span class="opt-key">${idx + 1}</span>
+            <span class="opt-tag">${opt.tag}</span>
+          </div>
+          <div class="opt-label">${opt.label}</div>
+          <div class="opt-sub">${opt.sublabel}</div>
+        `;
+        btn.addEventListener('mouseenter', () => { state.hoveredOptId = opt.id; });
+        btn.addEventListener('mouseleave', () => { if (state.hoveredOptId === opt.id) state.hoveredOptId = null; });
+        btn.addEventListener('click', () => makeDecision(opt));
+        ui.optionsGrid.appendChild(btn);
+      });
+    }
+
+    /* =========================================================================
+       7. DECISION EXECUTION & 1.95s CAUSAL SIMULATION
+       ========================================================================= */
+    function toggleLivePlay() {
+      if (state.phase === 'preplay') {
+        SFX.whistle();
+        state.phase = 'live';
+        syncActionRow();
+      } else if (state.phase === 'live') {
+        SFX.click();
+        state.phase = 'preplay';
+        syncActionRow();
+      }
+    }
+
+    function makeDecision(opt) {
+      if (state.phase !== 'preplay' && state.phase !== 'live') return;
+      SFX.kick();
+      state.chosenOpt = opt;
+      state.hoveredOptId = null;
+      state.phase = 'simulating';
+      state.simElapsed = 0;
+      state.hitStop = 0.05; // 50ms crisp impact freeze
+      state.screenShake = 0.35;
+      ui.tempoPill.textContent = 'LIVE SIM';
+      ui.tempoPill.classList.remove('urgent');
+      syncActionRow();
+
+      // Trigger human action pose on controlled player (kick or defensive lunge)
+      const ctrl = state.players[state.scenario.controlledId];
+      if (ctrl) {
+        if (state.scenario.type === 'attack') {
+          ctrl.kickTimer = 0.42;
+        } else {
+          ctrl.tackleTimer = 0.55;
+        }
+      }
+
+      // Kick turf particles
+      for (let i = 0; i < 10; i++) {
+        state.particles.push({
+          x: state.ball.x, y: state.ball.y,
+          vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14,
+          life: 1, color: i % 2 === 0 ? '#34d399' : '#ffffff', size: 2.6
+        });
+      }
+    }
+
+    function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+
+    function finishSimulation() {
+      state.phase = 'result';
+      const opt = state.chosenOpt;
+
+      if (opt.score >= 9.0) {
+        SFX.goal();
+        spawnConfetti();
+      } else if (opt.score >= 7.0) {
+        SFX.good();
+      } else {
+        SFX.bad();
+      }
+
+      // Record Daily 5 result on first attempt
+      if (state.mode === 'daily' && !state.isRetry && !state.dailyResults[state.dailyIndex]) {
+        state.dailyResults[state.dailyIndex] = {
+          title: state.scenario.title,
+          type: state.scenario.type,
+          score: opt.score,
+          outcome: opt.outcome
+        };
+        renderDailyDots();
+      }
+
+      // Populate Compact Result Dock (replaces 2x2 grid in place)
+      const grade = opt.score >= 9.0 ? 'S' : opt.score >= 7.5 ? 'A' : opt.score >= 5.5 ? 'B' : 'C';
+      ui.resGrade.textContent = grade;
+      ui.resGrade.style.background = grade === 'S' ? '#10b981' : grade === 'A' ? '#22d3ee' : grade === 'B' ? '#f59e0b' : '#f43f5e';
+
+      // Fast 280ms score count-up
+      const startT = performance.now();
+      const targetScore = opt.score;
+      function animScore(now) {
+        const p = Math.min(1, (now - startT) / 280);
+        ui.resScoreNum.textContent = (targetScore * easeOutQuart(p)).toFixed(1);
+        if (p < 1) requestAnimationFrame(animScore);
+      }
+      requestAnimationFrame(animScore);
+
+      ui.resXg.textContent = opt.xg;
+      const isGoodXg = (state.scenario.type === 'attack' && opt.xg.startsWith('+')) ||
+                       (state.scenario.type === 'defend' && opt.xg.startsWith('-'));
+      ui.resXg.classList.toggle('neg', !isGoodXg);
+
+      ui.resOut.textContent = opt.outcome;
+      ui.m1Lbl.textContent = opt.metrics[0]; ui.m1Val.textContent = opt.metrics[1];
+      ui.m2Lbl.textContent = opt.metrics[2]; ui.m2Val.textContent = opt.metrics[3];
+      ui.m3Lbl.textContent = opt.metrics[4]; ui.m3Val.textContent = opt.metrics[5];
+      ui.resNote.textContent = opt.note;
+
+      ui.panelOptions.classList.add('hidden');
+      ui.panelResult.classList.remove('hidden');
+      ui.tempoPill.textContent = 'RESULT';
+      syncActionRow();
+    }
+
+    function startTeachTape() {
+      if (!state.scenario) return;
+      SFX.click();
+      resetEntities(state.scenario);
+      state.phase = 'teachtape';
+      state.simElapsed = 0;
+      ui.tempoPill.textContent = 'TEACH TAPE';
+      syncActionRow();
+    }
+
+    function showScorecard() {
+      const avg = state.dailyResults.reduce((a, b) => a + b.score, 0) / Math.max(1, state.dailyResults.length);
+      ui.scAvg.textContent = avg.toFixed(1);
+      ui.scList.innerHTML = '';
+      state.dailyResults.forEach((r, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sc-row';
+        row.innerHTML = `
+          <span>${idx + 1}. ${r.title}</span>
+          <span style="font-family:var(--font-mono);color:${r.score >= 9 ? '#10b981' : r.score >= 7 ? '#22d3ee' : '#f59e0b'}">${r.score.toFixed(1)}/10</span>
+        `;
+        ui.scList.appendChild(row);
+      });
+      ui.modalSc.classList.remove('hidden');
+    }
+
+    function copyScorecard() {
+      const avg = state.dailyResults.reduce((a, b) => a + b.score, 0) / Math.max(1, state.dailyResults.length);
+      const blocks = state.dailyResults.map(r => r.score >= 9 ? '🟩' : r.score >= 7 ? '🟦' : r.score >= 5 ? '🟨' : '🟥').join('');
+      const text = `Pitch IQ Daily 5 — ${avg.toFixed(1)}/10\n${blocks}`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      ui.btnCopySc.textContent = 'COPIED!';
+      setTimeout(() => { ui.btnCopySc.textContent = 'COPY RESULT'; }, 1400);
+    }
+
+    /* =========================================================================
+       8. SIMULATION & ANIMATION LOOP
+       ========================================================================= */
+    function spawnConfetti() {
+      const cols = ['#10b981', '#22d3ee', '#fbbf24', '#ffffff'];
+      for (let i = 0; i < 42; i++) {
+        state.confetti.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -4 - Math.random() * 7,
+          rot: Math.random() * 6,
+          vrot: (Math.random() - 0.5) * 0.25,
+          color: cols[i % cols.length],
+          life: 1
+        });
+      }
+    }
+
+    function updateLoop(now) {
+      if (!state.lastTime) state.lastTime = now;
+      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 2.5);
+      if (state.netRipple > 0) state.netRipple = Math.max(0, state.netRipple - dt * 1.8);
+
+      // Update particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt * 2.2;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      // Update confetti
+      if (state.confetti.length) {
+        confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+        for (let i = state.confetti.length - 1; i >= 0; i--) {
+          const c = state.confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.vy += 0.28;
+          c.rot += c.vrot;
+          c.life -= 0.014;
+          if (c.life <= 0) { state.confetti.splice(i, 1); continue; }
+          confCtx.save();
+          confCtx.globalAlpha = c.life;
+          confCtx.translate(c.x, c.y);
+          confCtx.rotate(c.rot);
+          confCtx.fillStyle = c.color;
+          confCtx.fillRect(-4, -2.5, 8, 5);
+          confCtx.restore();
+        }
+      }
+
+      if (!state.scenario) return;
+
+      // Reticle spring scale
+      state.scenario.options.forEach(o => {
+        const target = state.hoveredOptId === o.id ? 1.22 : 1.0;
+        state.reticleScale[o.id] += (target - state.reticleScale[o.id]) * 0.22;
+      });
+
+      if (state.hitStop > 0) {
+        state.hitStop -= dt;
+        return;
+      }
+
+      // Decay human action pose timers
+      Object.values(state.players).forEach(ps => {
+        if (ps.kickTimer > 0) ps.kickTimer = Math.max(0, ps.kickTimer - dt);
+        if (ps.tackleTimer > 0) ps.tackleTimer = Math.max(0, ps.tackleTimer - dt);
+        if (ps.diveTimer > 0) ps.diveTimer = Math.max(0, ps.diveTimer - dt);
+      });
+
+      // Live motion phase
+      if (state.phase === 'live') {
+        state.liveElapsed += dt;
+        const rem = Math.max(0, state.scenario.tempo - state.liveElapsed);
+        const pct = Math.max(0, (rem / state.scenario.tempo) * 100);
+        ui.tempoPill.textContent = `${rem.toFixed(1)}s`;
+        ui.tempoPill.classList.toggle('urgent', rem < 1.1);
+        ui.liveBarFill.style.width = `${pct}%`;
+        ui.liveStatusBar.classList.toggle('urgent', rem < 1.1);
+        ui.liveBarText.textContent = `LIVE — PICK OPTION (${rem.toFixed(1)}s)`;
+
+        Object.values(state.players).forEach(ps => {
+          ps.x = Math.max(4, Math.min(96, ps.x + ps.vx * dt));
+          ps.y = Math.max(6, Math.min(94, ps.y + ps.vy * dt));
+          ps.speed = Math.hypot(ps.vx, ps.vy);
+          if (ps.speed > 0.2) {
+            ps.angle = Math.atan2(ps.vy, ps.vx);
+            ps.stride += dt * 14;
+          }
+        });
+        const ctrl = state.players[state.scenario.controlledId];
+        if (state.scenario.type === 'attack') {
+          state.ball.x = ctrl.x;
+          state.ball.y = ctrl.y;
+        } else {
+          // Opponent ball carrier
+          const carrier = state.scenario.players.find(p => p.team === 'opp');
+          if (carrier) {
+            state.ball.x = state.players[carrier.id].x;
+            state.ball.y = state.players[carrier.id].y;
+          }
+        }
+        updateCameraTarget(false);
+
+        if (rem <= 0) {
+          // Auto-pick lowest-scoring hesitation option if timer expires
+          const worst = [...state.scenario.options].sort((a, b) => a.score - b.score)[0];
+          makeDecision(worst);
+        }
+      }
+
+      // Causal Play Simulation (1.95s)
+      if (state.phase === 'simulating' && state.chosenOpt) {
+        state.simElapsed += dt;
+        const t = Math.min(1, state.simElapsed / state.simDuration);
+        const sc = state.scenario;
+        const opt = state.chosenOpt;
+
+        if (sc.type === 'attack') {
+          const start = sc.ballStart;
+          const end = opt.target;
+          const p1 = Math.min(1, t / 0.62);
+          const e1 = easeOutQuart(p1);
+
+          // Quadratic Bezier with swerve
+          const mx = (start.x + end.x) / 2;
+          const my = (start.y + end.y) / 2 + (opt.swerve || 0);
+          state.ball.x = (1 - e1) * (1 - e1) * start.x + 2 * (1 - e1) * e1 * mx + e1 * e1 * end.x;
+          state.ball.y = (1 - e1) * (1 - e1) * start.y + 2 * (1 - e1) * e1 * my + e1 * e1 * end.y;
+          state.ball.z = opt.passType === 'lob' ? Math.sin(p1 * Math.PI) * 26 : 0;
+          state.ball.spin += dt * 18;
+
+          // Follow-up shot into goal on high-scoring plays
+          if (t > 0.62 && opt.outcome === 'GOAL!') {
+            const p2 = (t - 0.62) / 0.38;
+            const e2 = easeOutQuart(p2);
+            state.ball.x = end.x + (99 - end.x) * e2;
+            state.ball.y = end.y + (50 - end.y) * e2;
+            state.ball.z = Math.sin(p2 * Math.PI) * 8;
+            // Trigger GK diving save attempt
+            const gk = state.players['gk'];
+            if (gk && p2 > 0.2 && gk.diveTimer === 0) {
+              gk.diveTimer = 0.75;
+              gk.diveDir = end.y < 50 ? -1 : 1;
+            }
+            if (p2 > 0.72 && state.netRipple === 0) {
+              state.netRipple = 1;
+              state.screenShake = 0.5;
+            }
+          }
+        } else {
+          // Defending: user moves to moveTarget
+          const uPs = state.players[sc.controlledId];
+          const e = easeOutQuart(Math.min(1, t / 0.7));
+          const orig = sc.players.find(p => p.id === sc.controlledId);
+          uPs.x = orig.x + (opt.moveTarget.x - orig.x) * e;
+          uPs.y = orig.y + (opt.moveTarget.y - orig.y) * e;
+          uPs.angle = Math.atan2(opt.moveTarget.y - orig.y, opt.moveTarget.x - orig.x);
+          uPs.speed = 3;
+          uPs.stride += dt * 15;
+
+          // Ball moves based on decision quality
+          const bEnd = opt.score >= 8.0 ? opt.moveTarget : { x: 4, y: 50 };
+          const be = easeOutQuart(Math.min(1, t / 0.85));
+          state.ball.x = sc.ballStart.x + (bEnd.x - sc.ballStart.x) * be;
+          state.ball.y = sc.ballStart.y + (bEnd.y - sc.ballStart.y) * be;
+          state.ball.spin += dt * 16;
+          if (opt.score < 5.0 && t > 0.75 && state.netRipple === 0) {
+            state.netRipple = 1;
+            state.screenShake = 0.4;
+          }
+        }
+
+        state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z });
+        if (state.ballTrail.length > 14) state.ballTrail.shift();
+
+        if (t > 0.52 && !state.callout) {
+          state.callout = { text: opt.callout, style: opt.outcomeStyle };
+        }
+
+        updateCameraTarget(false);
+        if (t >= 1) finishSimulation();
+      }
+
+      // Teach Tape Replay (highlights optimal lane)
+      if (state.phase === 'teachtape') {
+        state.simElapsed += dt;
+        if (state.simElapsed > 2.4) {
+          state.phase = 'result';
+          ui.tempoPill.textContent = 'RESULT';
+          syncActionRow();
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. PITCH, ARTICULATED PLAYERS, 2.5D BALL & OVERLAY RENDERER
+       ========================================================================= */
+    function withUpright(x, y, fn) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (state.isMobilePortrait) ctx.rotate(Math.PI / 2);
+      fn();
+      ctx.restore();
+    }
+
+    function drawPitch(now) {
+      const stripes = 12;
+      const sw = LW / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#103e29' : '#134830';
+        ctx.fillRect(i * sw, 0, sw + 1, LH);
+      }
+
+      // Animated directional turf watermark
+      if (state.scenario) {
+        const isAtt = state.scenario.type === 'attack';
+        const drift = (now * 0.02) % 36;
+        const wmX = state.isMobilePortrait ? (state.cameraPanX + state.visLenX * 0.5) : (LW * 0.5);
+        withUpright(wmX, LH * 0.5, () => {
+          ctx.font = '900 28px Barlow Condensed, Arial Narrow, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (isAtt) {
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
+            ctx.fillText(state.isMobilePortrait ? '▲  ATTACKING UPWARD  ▲' : 'ATTACKING  >>>  ATTACKING  >>>',
+              state.isMobilePortrait ? 0 : drift - 18, state.isMobilePortrait ? -drift + 18 : 0);
+          } else {
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.15)';
+            ctx.fillText(state.isMobilePortrait ? '▼  PROTECT YOUR GOAL  ▼' : '<<<  PROTECT YOUR GOAL  <<<',
+              state.isMobilePortrait ? 0 : -drift + 18, state.isMobilePortrait ? drift - 18 : 0);
+          }
+        });
+      }
+
+      // Pitch markings
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(PAD_X, PAD_Y, LW - PAD_X * 2, LH - PAD_Y * 2);
+
+      // Halfway line & center circle
+      ctx.beginPath();
+      ctx.moveTo(LW / 2, PAD_Y);
+      ctx.lineTo(LW / 2, LH - PAD_Y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(LW / 2, LH / 2, 68, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Penalty boxes
+      const boxH = 260, boxW = 135;
+      ctx.strokeRect(PAD_X, (LH - boxH) / 2, boxW, boxH);
+      ctx.strokeRect(LW - PAD_X - boxW, (LH - boxH) / 2, boxW, boxH);
+
+      // 6-yard boxes
+      const sixH = 120, sixW = 46;
+      ctx.strokeRect(PAD_X, (LH - sixH) / 2, sixW, sixH);
+      ctx.strokeRect(LW - PAD_X - sixW, (LH - sixH) / 2, sixW, sixH);
+
+      // Goals with ripple
+      const gH = 92, gD = 20;
+      const rip = state.netRipple > 0 ? Math.sin(now * 0.04) * 5 * state.netRipple : 0;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(PAD_X - gD, (LH - gH) / 2, gD, gH);
+      ctx.strokeRect(LW - PAD_X, (LH - gH) / 2, gD + rip, gH);
+    }
+
+    function drawTacticalOverlays(now) {
+      const sc = state.scenario;
+      if (!sc) return;
+      if (state.phase !== 'preplay' && state.phase !== 'live' && state.phase !== 'teachtape') return;
+
+      const best = [...sc.options].sort((a, b) => b.score - a.score)[0];
+      const pulse = 0.5 + 0.5 * Math.sin(now / 180);
+      const mScale = state.isMobilePortrait ? 1.4 : 1.0;
+
+      sc.options.forEach((opt, idx) => {
+        const isTeach = state.phase === 'teachtape' && opt.id === best.id;
+        if (state.phase === 'teachtape' && !isTeach) return;
+
+        const isHov = state.hoveredOptId === opt.id || isTeach;
+        const rScale = (state.reticleScale[opt.id] || 1) * mScale;
+
+        if (sc.type === 'attack') {
+          const bx = toPxX(state.ball.x), by = toPxY(state.ball.y);
+          const tx = toPxX(opt.target.x), ty = toPxY(opt.target.y);
+          const cx = toPxX((state.ball.x + opt.target.x) / 2);
+          const cy = toPxY((state.ball.y + opt.target.y) / 2 + (opt.swerve || 0));
+          const col = isTeach ? '#fbbf24' : (isHov ? '#22d3ee' : 'rgba(52, 211, 153, 0.55)');
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.quadraticCurveTo(cx, cy, tx, ty);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = (isHov ? 4 : 2.4) * (state.isMobilePortrait ? 1.25 : 1);
+          if (opt.passType !== 'ground') ctx.setLineDash([7, 5]);
+          ctx.stroke();
+          ctx.restore();
+
+          // Target reticle
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(tx, ty, (14 + pulse * 1.6) * rScale, 0, Math.PI * 2);
+          ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.32)' : (isHov ? 'rgba(34,211,238,0.32)' : 'rgba(16,185,129,0.24)');
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.4 * (state.isMobilePortrait ? 1.2 : 1);
+          ctx.stroke();
+          ctx.restore();
+
+          withUpright(tx, ty, () => {
+            ctx.font = state.isMobilePortrait ? '900 17px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(String(idx + 1), 0, 1);
+          });
+        } else {
+          const uPs = state.players[sc.controlledId];
+          const ux = toPxX(uPs.x), uy = toPxY(uPs.y);
+          const mx = toPxX(opt.moveTarget.x), my = toPxY(opt.moveTarget.y);
+          const col = isTeach ? '#fbbf24' : (isHov ? '#f59e0b' : 'rgba(245, 158, 11, 0.55)');
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ux, uy);
+          ctx.lineTo(mx, my);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = (isHov ? 4 : 2.4) * (state.isMobilePortrait ? 1.25 : 1);
+          ctx.setLineDash([6, 5]);
+          ctx.stroke();
+          ctx.restore();
+
+          if (isHov && opt.coverTarget) {
+            const cx = toPxX(opt.coverTarget.x), cy = toPxY(opt.coverTarget.y);
+            const ang = Math.atan2(cy - my, cx - mx);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(mx, my);
+            ctx.arc(mx, my, 64 * mScale, ang - 0.45, ang + 0.45);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.26)';
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(mx, my, (14 + pulse * 1.6) * rScale, 0, Math.PI * 2);
+          ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.32)' : 'rgba(245,158,11,0.24)';
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.4 * (state.isMobilePortrait ? 1.2 : 1);
+          ctx.stroke();
+          ctx.restore();
+
+          withUpright(mx, my, () => {
+            ctx.font = state.isMobilePortrait ? '900 17px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(String(idx + 1), 0, 1);
+          });
+        }
+      });
+    }
+
+    function drawPlayer(p, ps, isUser, now) {
+      const px = toPxX(ps.x), py = toPxY(ps.y);
+      const s = state.isMobilePortrait ? 1.35 : 1.05;
+      const isAtt = state.scenario.type === 'attack';
+      const isDefending = !isAtt && isUser;
+      const app = ps.appearance || getPlayerAppearance(p);
+
+      // Compute screen-space facing direction (-1 left, +1 right)
+      let screenDx = Math.cos(ps.angle);
+      if (state.isMobilePortrait) {
+        // In portrait, logical +Y maps to screen +X
+        screenDx = Math.sin(ps.angle);
+      }
+      if (Math.abs(screenDx) > 0.15) {
+        ps.facing = screenDx >= 0 ? 1 : -1;
+      } else if (state.ball) {
+        const bdx = state.isMobilePortrait ? (state.ball.y - ps.y) : (state.ball.x - ps.x);
+        if (Math.abs(bdx) > 1) ps.facing = bdx >= 0 ? 1 : -1;
+      }
+
+      // Kit colors by team
+      const jerseyCol = p.team === 'you' ? '#0ea5e9' : (p.team === 'opp' ? '#ef4444' : '#eab308');
+      const jerseyTrim = p.team === 'you' ? '#e0f2fe' : (p.team === 'opp' ? '#fca5a5' : '#fef08a');
+      const shortsCol = p.team === 'you' ? '#f8fafc' : (p.team === 'opp' ? '#1e293b' : '#0f172a');
+      const sockCol = p.team === 'you' ? '#0284c7' : (p.team === 'opp' ? '#dc2626' : '#16a34a');
+      const bootCol = '#0f172a';
+
+      // Render entire human footballer UPRIGHT in screen space (feet at y=0, head at top)
+      withUpright(px, py, () => {
+        ctx.scale(s, s);
+
+        // 1. Subtle glowing selection ring ON THE GRASS beneath the feet (not around the head)
+        if (isUser) {
+          const pulse = 0.5 + 0.5 * Math.sin(now / 180);
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(0, 3, 17 + pulse * 2.5, 6.5 + pulse * 1.1, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = isAtt ? 'rgba(34, 211, 238, 0.92)' : 'rgba(251, 191, 36, 0.92)';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.fillStyle = isAtt ? 'rgba(34, 211, 238, 0.14)' : 'rgba(251, 191, 36, 0.14)';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 2. Soft dark elliptical ground shadow directly under the boots
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 3.5, 11, 4.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Goalkeeper Diving Save Pose
+        if (p.team === 'gk' && ps.diveTimer > 0) {
+          ctx.save();
+          ctx.translate(ps.diveDir * 8, -10);
+          ctx.rotate(ps.diveDir * 1.25);
+          // Outstretched legs
+          ctx.fillStyle = shortsCol;
+          ctx.fillRect(-4, 2, 8, 7);
+          ctx.fillStyle = sockCol;
+          ctx.fillRect(-3.5, 9, 3, 8);
+          ctx.fillRect(0.5, 9, 3, 8);
+          // Torso
+          ctx.fillStyle = jerseyCol;
+          ctx.beginPath();
+          ctx.roundRect(-5.5, -10, 11, 13, 3);
+          ctx.fill();
+          // Outstretched arms + bright GK gloves
+          ctx.strokeStyle = jerseyCol;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-4, -9); ctx.lineTo(-7, -20);
+          ctx.moveTo(4, -9);  ctx.lineTo(7, -20);
+          ctx.stroke();
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(-7, -21, 2.8, 0, Math.PI * 2);
+          ctx.arc(7, -21, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          // Head
+          ctx.fillStyle = app.skin;
+          ctx.beginPath();
+          ctx.arc(0, -14.5, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        // Animation parameters: stride, breathing bob, crouch, kick
+        const isRunning = ps.speed > 0.25;
+        const strideSin = isRunning ? Math.sin(ps.stride) : 0;
+        const strideCos = isRunning ? Math.cos(ps.stride) : 0;
+        const bob = isRunning ? Math.abs(strideSin) * -2.2 : Math.sin(now / 320 + p.num) * 0.7;
+        const crouch = (isDefending || ps.tackleTimer > 0) ? 2.6 : 0;
+        const kickPhase = ps.kickTimer > 0 ? Math.sin((ps.kickTimer / 0.42) * Math.PI) : 0;
+        const f = ps.facing;
+
+        ctx.save();
+        ctx.translate(0, bob + crouch);
+
+        // --- BACK ARM (pumps opposite front leg) ---
+        const backArmSwing = isRunning ? -strideSin * 4.5 : (isDefending ? -4 : 0);
+        ctx.save();
+        ctx.strokeStyle = app.skin;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-f * 5.2, -18.5);
+        ctx.lineTo(-f * (6.8 + (isDefending ? 2.5 : 0)) + backArmSwing * 0.4, -12.5 + backArmSwing * 0.3);
+        ctx.stroke();
+        // Back sleeve
+        ctx.strokeStyle = jerseyCol;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-f * 5.0, -19.5);
+        ctx.lineTo(-f * 6.2, -16.0);
+        ctx.stroke();
+        ctx.restore();
+
+        // --- ANIMATED LEGS, SHORTS, SOCKS & CLEATS ---
+        const drawLeg = (side, swing, isKickLeg) => {
+          const hipX = side * 3.1;
+          const hipY = -9.5;
+          let footX = hipX + swing * 5.2;
+          let footY = 1.5 - Math.max(0, swing) * 2.4;
+          let kneeX = (hipX + footX) * 0.5 + f * (isRunning ? 1.8 : 0.6);
+          let kneeY = (hipY + footY) * 0.5;
+
+          if (isKickLeg && kickPhase > 0) {
+            footX = hipX + f * (7.5 * kickPhase);
+            footY = -1.5 - 3.5 * kickPhase;
+            kneeX = hipX + f * (3.5 * kickPhase);
+            kneeY = -5.5;
+          } else if (ps.tackleTimer > 0 && side === f) {
+            footX = hipX + f * 7.5;
+            footY = 1.5;
+            kneeX = hipX + f * 3.5;
+            kneeY = -3.0;
+          }
+
+          // Thigh (skin)
+          ctx.strokeStyle = app.skin;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(hipX, hipY);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.stroke();
+
+          // Sock (lower leg)
+          ctx.strokeStyle = sockCol;
+          ctx.lineWidth = 2.9;
+          ctx.beginPath();
+          ctx.moveTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+
+          // White sock top stripe
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(kneeX - 1.2, kneeY + 0.8);
+          ctx.lineTo(kneeX + 1.2, kneeY + 0.8);
+          ctx.stroke();
+
+          // Cleat / Boot
+          ctx.fillStyle = bootCol;
+          ctx.beginPath();
+          ctx.ellipse(footX + f * 1.3, footY + 0.8, 3.0, 1.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Boot accent stripe
+          ctx.fillStyle = jerseyTrim;
+          ctx.fillRect(footX + f * 0.4, footY + 0.2, 1.8, 0.8);
+        };
+
+        // Draw back leg first, then front leg
+        drawLeg(-1, -strideSin, f < 0);
+        drawLeg(1, strideSin, f > 0);
+
+        // Shorts
+        ctx.fillStyle = shortsCol;
+        ctx.beginPath();
+        ctx.roundRect(-5.8, -11.8, 11.6, 5.4, 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // --- ATHLETIC TAPERED TORSO & KIT ---
+        ctx.fillStyle = jerseyCol;
+        ctx.beginPath();
+        ctx.moveTo(-6.2, -21.2); // left shoulder
+        ctx.lineTo(6.2, -21.2);  // right shoulder
+        ctx.lineTo(5.0, -11.2);  // right waist
+        ctx.lineTo(-5.0, -11.2); // left waist
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle vertical kit stripe & collar trim
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(-1.8, -21.0, 3.6, 9.6);
+        ctx.strokeStyle = jerseyTrim;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(0, -21.0, 2.6, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+
+        // Crisp readable jersey number on the shirt
+        ctx.fillStyle = p.team === 'gk' ? '#0f172a' : '#ffffff';
+        ctx.font = '900 6.8px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(p.num), 0, -15.6);
+
+        // --- FRONT ARM & HAND / GK GLOVE ---
+        const frontArmSwing = isRunning ? strideSin * 4.5 : (isDefending ? 4 : 0);
+        const handX = f * (6.8 + (isDefending ? 2.5 : 0)) + frontArmSwing * 0.45;
+        const handY = -12.5 - frontArmSwing * 0.3;
+        ctx.strokeStyle = app.skin;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(f * 5.2, -18.5);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+        // Front sleeve
+        ctx.strokeStyle = jerseyCol;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(f * 5.0, -19.5);
+        ctx.lineTo(f * 6.2, -16.0);
+        ctx.stroke();
+        // GK Gloves
+        if (p.team === 'gk') {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(handX, handY, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // --- HUMAN HEAD, FACE CUE & DISTINCT HAIRSTYLE ---
+        const headY = -25.6;
+        // Neck
+        ctx.fillStyle = app.skin;
+        ctx.fillRect(-1.6, -22.2, 3.2, 2.2);
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, headY, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = app.skin;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+
+        // Subtle directional eye cue
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(f * 1.8, headY - 0.3, 0.75, 0, Math.PI * 2);
+        ctx.arc(f * 3.2, headY - 0.3, 0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hairstyles
+        ctx.fillStyle = app.hairColor;
+        if (app.hairStyle === 'afro') {
+          ctx.beginPath();
+          ctx.arc(-f * 0.4, headY - 1.6, 5.2, Math.PI * 0.85, Math.PI * 2.15);
+          ctx.fill();
+        } else if (app.hairStyle === 'swept') {
+          ctx.beginPath();
+          ctx.arc(0, headY - 0.8, 4.7, Math.PI * 1.0, Math.PI * 2.05);
+          ctx.lineTo(f * 4.5, headY - 2.2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (app.hairStyle === 'headband') {
+          ctx.beginPath();
+          ctx.arc(0, headY - 0.9, 4.7, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.fill();
+          ctx.strokeStyle = jerseyTrim;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-4.3, headY - 1.8);
+          ctx.lineTo(4.3, headY - 1.8);
+          ctx.stroke();
+        } else if (app.hairStyle === 'buzz') {
+          ctx.beginPath();
+          ctx.arc(0, headY - 0.4, 4.4, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.fill();
+        } else {
+          // 'fade'
+          ctx.beginPath();
+          ctx.arc(0, headY - 1.1, 4.5, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.fill();
+        }
+
+        ctx.restore(); // end bob/crouch
+
+        // 4. Floating YOU • BALL / YOU • DEFEND pill cleanly above head
+        if (isUser) {
+          const tag = isAtt ? 'YOU • BALL' : 'YOU • DEFEND';
+          ctx.font = '900 8.5px JetBrains Mono, monospace';
+          const tw = ctx.measureText(tag).width + 10;
+          const th = 13.5;
+          const yOff = -46;
+          ctx.fillStyle = isAtt ? '#06b6d4' : '#f59e0b';
+          ctx.beginPath();
+          ctx.roundRect(-tw / 2, yOff, tw, th, 4);
+          ctx.fill();
+          ctx.fillStyle = '#020617';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, 0, yOff + th / 2 + 0.5);
+        }
+      });
+    }
+
+    function drawBall() {
+      const s = state.isMobilePortrait ? 1.4 : 1.0;
+
+      // Particles
+      state.particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(toPxX(pt.x), toPxY(pt.y), pt.size * s * pt.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Speed-line trail
+      for (let i = 1; i < state.ballTrail.length; i++) {
+        const a = state.ballTrail[i - 1], b = state.ballTrail[i];
+        const r = i / state.ballTrail.length;
+        ctx.strokeStyle = `rgba(255,255,255,${r * 0.55})`;
+        ctx.lineWidth = r * 4.8 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(toPxX(a.x), toPxY(a.y) - a.z * 0.6);
+        ctx.lineTo(toPxX(b.x), toPxY(b.y) - b.z * 0.6);
+        ctx.stroke();
+      }
+
+      const bx = toPxX(state.ball.x), by = toPxY(state.ball.y), z = state.ball.z;
+      const rad = (6 + z * 0.2) * s;
+
+      // Ball shadow
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 3 * s, Math.max(3, (6 - z * 0.1) * s), Math.max(2, (3.5 - z * 0.06) * s), 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      // Ball body
+      ctx.save();
+      ctx.translate(bx, by - z * 0.65);
+      ctx.rotate(state.ball.spin);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(rad * 0.35, 0, rad * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCallout() {
+      if (!state.callout) return;
+      const { text, style } = state.callout;
+      ctx.save();
+      ctx.font = '900 28px Barlow Condensed, Arial Narrow, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 40, bh = 46;
+      const bx = (state.viewW - bw) / 2, by = state.viewH * 0.42;
+
+      ctx.fillStyle = style === 'good' ? 'rgba(16,185,129,0.96)' : style === 'bad' ? 'rgba(225,29,72,0.96)' : 'rgba(245,158,11,0.96)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = style === 'bad' ? '#ffffff' : '#020617';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, state.viewW / 2, by + bh / 2 + 1);
+      ctx.restore();
+    }
+
+    function renderLoop(now) {
+      updateLoop(now);
+
+      ctx.clearRect(0, 0, state.viewW, state.viewH);
+      ctx.save();
+
+      if (state.screenShake > 0) {
+        const m = state.screenShake * 5;
+        ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
+      }
+
+      if (state.isMobilePortrait) {
+        ctx.scale(state.scale, state.scale);
+        ctx.translate(0, state.visLenX + state.cameraPanX);
+        ctx.rotate(-Math.PI / 2);
+      } else {
+        ctx.translate(state.offsetX, state.offsetY);
+        ctx.scale(state.scale, state.scale);
+      }
+
+      drawPitch(now);
+      drawTacticalOverlays(now);
+      if (state.scenario) {
+        // Depth-sort human players back-to-front in screen space for clean 3/4 overlap
+        const sortedPlayers = [...state.scenario.players].sort((a, b) => {
+          const pa = state.players[a.id], pb = state.players[b.id];
+          if (!pa || !pb) return 0;
+          return state.isMobilePortrait ? (pb.x - pa.x) : (pa.y - pb.y);
+        });
+        sortedPlayers.forEach(p => {
+          const ps = state.players[p.id];
+          if (ps) drawPlayer(p, ps, p.id === state.scenario.controlledId, now);
+        });
+      }
+      drawBall();
+      ctx.restore();
+
+      drawCallout();
+      requestAnimationFrame(renderLoop);
+    }
+
+    /* =========================================================================
+       10. EXACT INVERSE POINTER MAPPING & CONTROLS
+       ========================================================================= */
+    function clientToLogical(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      if (state.isMobilePortrait) {
+        return {
+          x: (state.visLenX + state.cameraPanX) - (sy / state.scale),
+          y: sx / state.scale
+        };
+      }
+      return {
+        x: (sx - state.offsetX) / state.scale,
+        y: (sy - state.offsetY) / state.scale
+      };
+    }
+
+    function findOptionAt(px, py) {
+      if ((state.phase !== 'preplay' && state.phase !== 'live') || !state.scenario) return null;
+      const sc = state.scenario;
+      let best = null, minD = state.isMobilePortrait ? 64 : 48;
+      sc.options.forEach(opt => {
+        const pt = sc.type === 'attack' ? opt.target : opt.moveTarget;
+        const d = Math.hypot(px - toPxX(pt.x), py - toPxY(pt.y));
+        if (d < minD) { minD = d; best = opt; }
+      });
+      return best;
+    }
+
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const pt = clientToLogical(e.clientX, e.clientY);
+      const opt = findOptionAt(pt.x, pt.y);
+      state.hoveredOptId = opt ? opt.id : null;
+      canvas.style.cursor = opt ? 'pointer' : 'default';
+      document.querySelectorAll('.opt-card').forEach(el => {
+        el.classList.toggle('hovered', el.dataset.optId === state.hoveredOptId);
+      });
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      SFX.init();
+      const pt = clientToLogical(e.clientX, e.clientY);
+      const opt = findOptionAt(pt.x, pt.y);
+      if (opt) makeDecision(opt);
+    });
+
+    // Buttons
+    ui.btnPauseToggle.addEventListener('click', toggleLivePlay);
+    ui.btnSfx.addEventListener('click', () => {
+      SFX.muted = !SFX.muted;
+      ui.btnSfx.textContent = SFX.muted ? '🔇' : '🔊';
+      if (!SFX.muted) SFX.click();
+    });
+
+    ui.tabDaily.addEventListener('click', () => { SFX.click(); startDaily5(); });
+    ui.tabTrain.addEventListener('click', () => {
+      SFX.click();
+      renderTrainingList('all');
+      ui.modalTrain.classList.remove('hidden');
+    });
+
+    function advancePlay() {
+      SFX.click();
+      if (state.mode === 'daily') {
+        if (state.dailyIndex < 4) {
+          state.dailyIndex++;
+          loadScenario(state.dailyQueue[state.dailyIndex], false);
+        } else {
+          showScorecard();
+        }
+      } else {
+        const idx = SCENARIOS.findIndex(s => s.id === state.scenario.id);
+        loadScenario(SCENARIOS[(idx + 1) % SCENARIOS.length], false);
+      }
+    }
+
+    ui.btnPrimaryCta.addEventListener('click', () => {
+      if (state.phase === 'preplay') {
+        toggleLivePlay();
+      } else if (state.phase === 'result') {
+        advancePlay();
+      }
+    });
+
+    ui.btnTeach.addEventListener('click', startTeachTape);
+    ui.btnRetry.addEventListener('click', () => { SFX.click(); loadScenario(state.scenario, true); });
+
+    ui.btnCloseSc.addEventListener('click', () => ui.modalSc.classList.add('hidden'));
+    ui.btnCopySc.addEventListener('click', copyScorecard);
+    ui.btnScTrain.addEventListener('click', () => {
+      ui.modalSc.classList.add('hidden');
+      renderTrainingList('all');
+      ui.modalTrain.classList.remove('hidden');
+    });
+    ui.btnCloseTrain.addEventListener('click', () => ui.modalTrain.classList.add('hidden'));
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTrainingList(btn.dataset.filter);
+      });
+    });
+
+    // Keyboard shortcuts (1-4, Space, R, Enter)
+    window.addEventListener('keydown', e => {
+      if (e.key >= '1' && e.key <= '4' && state.scenario) {
+        const opt = state.scenario.options[Number(e.key) - 1];
+        if (opt) makeDecision(opt);
+      } else if (e.code === 'Space') {
+        e.preventDefault();
+        toggleLivePlay();
+      } else if (e.key.toLowerCase() === 'r' && state.phase === 'result') {
+        startTeachTape();
+      } else if (e.key === 'Enter' && state.phase === 'result') {
+        advancePlay();
+      }
+    });
+
+    // iOS Safari audio unlock + ResizeObserver
+    window.addEventListener('touchstart', () => SFX.init(), { once: true, passive: true });
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeCanvas).observe(pitchStage);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      resizeCanvas();
+      startDaily5();
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
