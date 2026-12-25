@@ -597,12 +597,13 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      flex-wrap: nowrap;
     }
     .pill-xg {
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
-      padding: 3px 6px;
+      padding: 2.5px 5px;
       border-radius: 6px;
       background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
@@ -614,11 +615,27 @@
       color: #fda4af;
       border-color: rgba(244, 63, 94, 0.4);
     }
+    .pill-xa {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2.5px 5px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.42);
+      white-space: nowrap;
+    }
+    .pill-xa.neg {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.4);
+    }
     .pill-out {
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
-      padding: 3px 6px;
+      padding: 2.5px 5px;
       border-radius: 6px;
       background: var(--panel);
       color: #f8fafc;
@@ -772,6 +789,22 @@
       color: var(--emerald);
       line-height: 1;
     }
+    .sc-stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .sc-stat-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
     .sc-list {
       display: flex;
       flex-direction: column;
@@ -914,6 +947,7 @@
       .res-score { font-size: 24px; }
       .res-note { font-size: 13px; -webkit-line-clamp: 4; }
       .btn-primary { height: 42px; font-size: 13px; }
+      .pill-xg, .pill-xa, .pill-out { font-size: 10.5px; padding: 3px 6px; }
     }
   </style>
 </head>
@@ -979,6 +1013,7 @@
               </div>
               <div class="res-pills">
                 <span id="res-xg" class="pill-xg">+0.64 xG</span>
+                <span id="res-xa" class="pill-xa">+0.58 xA</span>
                 <span id="res-out" class="pill-out">GOAL!</span>
               </div>
             </div>
@@ -1037,6 +1072,10 @@
       <div class="sc-big">
         <div style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Pitch IQ Rating</div>
         <div id="sc-avg" class="sc-avg">8.8</div>
+        <div class="sc-stats-row">
+          <span id="sc-net-xg" class="sc-stat-pill">Net xG: +0.00</span>
+          <span id="sc-net-xa" class="sc-stat-pill">Net xA: +0.00</span>
+        </div>
       </div>
       <div id="sc-list" class="sc-list"></div>
       <div class="res-actions">
@@ -1064,6 +1103,24 @@
 
   <script>
     'use strict';
+
+    /* =========================================================================
+       0. CANVAS ROUNDRECT POLYFILL (PREVIEW & OLDER WEBVIEW SAFETY)
+       ========================================================================= */
+    if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        let rad = typeof r === 'number' ? r : (Array.isArray(r) ? r[0] : 0);
+        if (w < 2 * rad) rad = w / 2;
+        if (h < 2 * rad) rad = h / 2;
+        this.moveTo(x + rad, y);
+        this.arcTo(x + w, y, x + w, y + h, rad);
+        this.arcTo(x + w, y + h, x, y + h, rad);
+        this.arcTo(x, y + h, x, y, rad);
+        this.arcTo(x, y, x + w, y, rad);
+        this.closePath();
+        return this;
+      };
+    }
 
     /* =========================================================================
        1. PROCEDURAL WEB AUDIO SFX ENGINE (iOS SAFARI SAFE)
@@ -1100,6 +1157,8 @@
         } catch (e) {}
       },
       kick() { this.tone(150, 0.11, 'triangle', 0.22, 48); },
+      loftKick() { this.tone(210, 0.14, 'sine', 0.2, 85); },
+      bounce() { this.tone(115, 0.08, 'sine', 0.14, 52); },
       whistle() { this.tone(2450, 0.14, 'sine', 0.08, 2200); },
       goal() {
         this.tone(523.25, 0.14, 'triangle', 0.15);
@@ -1117,8 +1176,6 @@
     /* =========================================================================
        2. 12 HANDCRAFTED TACTICAL SCENARIOS (6 ATTACKING, 6 DEFENDING)
        Logical Pitch Coordinates: X in [0..100] (left to right), Y in [0..100] (top to bottom)
-       Attacking attacks toward X=100 (right on desktop, UP on portrait mobile).
-       Defending protects X=0 (left on desktop, BOTTOM on portrait mobile).
        ========================================================================= */
     const SCENARIOS = [
       /* --- ATTACK 1: 3v2 Counter-Attack --- */
@@ -1139,32 +1196,32 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Through Ball to #9', sublabel: 'Split gap into space', tag: 'OPEN LANE',
-            target: { x: 84, y: 28 }, passType: 'through', swerve: -3, score: 9.6, xg: '+0.64 xG',
+            id: 'o1', label: 'Through Ball to #9', sublabel: 'Split gap into space', tag: 'GROUND',
+            target: { x: 84, y: 28 }, passType: 'through', swerve: -3, score: 9.6, xg: '+0.64 xG', xa: '+0.59 xA',
             metrics: ['Vision', 98, 'Timing', 95, 'Safety', 94],
             outcome: 'GOAL!', outcomeStyle: 'good', callout: 'TOP BINS!',
-            note: 'Perfect weight into the channel—beats #4 cleanly and puts #9 1v1 with the keeper.'
+            note: 'Crisp ground through-ball beats #4 cleanly and puts #9 1v1 with the keeper.'
           },
           {
-            id: 'o2', label: 'Wide Pass to #11', sublabel: 'Stretch far side', tag: 'SAFE WIDE',
-            target: { x: 78, y: 74 }, passType: 'ground', swerve: 2, score: 7.4, xg: '+0.28 xG',
+            id: 'o2', label: 'Wide Pass to #11', sublabel: 'Stretch far side', tag: 'GROUND',
+            target: { x: 78, y: 74 }, passType: 'ground', swerve: 2, score: 7.4, xg: '+0.28 xG', xa: '+0.24 xA',
             metrics: ['Vision', 76, 'Timing', 74, 'Safety', 82],
             outcome: 'SAVED', outcomeStyle: 'mid', callout: 'KEEPER SAVE!',
             note: 'Keeps the break alive, but #5 recovers to force #11 onto a tight angle.'
           },
           {
-            id: 'o3', label: 'Early Long Shot', sublabel: 'Strike from 28 yards', tag: 'LOW xG',
-            target: { x: 96, y: 48 }, passType: 'shot', swerve: 0, score: 4.2, xg: '+0.06 xG',
+            id: 'o3', label: 'Early Long Shot', sublabel: 'Strike from 28 yards', tag: 'SHOT',
+            target: { x: 96, y: 48 }, passType: 'shot', swerve: 0, score: 4.2, xg: '+0.06 xG', xa: '0.00 xA',
             metrics: ['Vision', 38, 'Timing', 45, 'Safety', 44],
             outcome: 'SAVED', outcomeStyle: 'bad', callout: 'WASTED 3v2!',
             note: 'Shooting from range wastes a golden 3v2 numerical advantage.'
           },
           {
-            id: 'o4', label: 'Lob Over #4', sublabel: 'Chipped ball to box', tag: 'HIGH RISK',
-            target: { x: 86, y: 44 }, passType: 'lob', swerve: 0, score: 5.8, xg: '+0.14 xG',
+            id: 'o4', label: 'Lob Over #4', sublabel: 'Chipped ball to box', tag: 'LOFTED',
+            target: { x: 86, y: 44 }, passType: 'lob', swerve: 0, score: 5.8, xg: '+0.14 xG', xa: '+0.11 xA',
             metrics: ['Vision', 62, 'Timing', 54, 'Safety', 55],
             outcome: 'CLEARED', outcomeStyle: 'bad', callout: 'GK CLAIMS!',
-            note: 'Lofted ball hangs too long, letting the keeper come out and claim it.'
+            note: 'Lofted ball hangs too long in the air, letting the keeper come out and claim it.'
           }
         ]
       },
@@ -1189,29 +1246,29 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Line-Breaker to #10', sublabel: 'Pocket between lines', tag: 'OPEN LANE',
-            target: { x: 77, y: 42 }, passType: 'ground', swerve: 0, score: 9.5, xg: '+0.52 xG',
+            id: 'o1', label: 'Line-Breaker to #10', sublabel: 'Pocket between lines', tag: 'GROUND',
+            target: { x: 77, y: 42 }, passType: 'ground', swerve: 0, score: 9.5, xg: '+0.52 xG', xa: '+0.47 xA',
             metrics: ['Vision', 96, 'Timing', 95, 'Safety', 93],
             outcome: 'GOAL!', outcomeStyle: 'good', callout: 'CLINICAL!',
-            note: 'Finds #10 in the half-space pocket, turning the back four immediately.'
+            note: 'Sharp ground pass finds #10 in the half-space pocket, turning the back four.'
           },
           {
-            id: 'o2', label: 'Diagonal to #7', sublabel: 'Switch to far wing', tag: 'WIDE SPACE',
-            target: { x: 82, y: 18 }, passType: 'lob', swerve: -4, score: 8.1, xg: '+0.31 xG',
+            id: 'o2', label: 'Diagonal to #7', sublabel: 'Lofted switch to wing', tag: 'LOFTED',
+            target: { x: 82, y: 18 }, passType: 'lob', swerve: -4, score: 8.1, xg: '+0.31 xG', xa: '+0.29 xA',
             metrics: ['Vision', 84, 'Timing', 78, 'Safety', 82],
             outcome: 'CHANCE', outcomeStyle: 'mid', callout: 'DANGEROUS CROSS!',
-            note: 'Good switch to isolate #7, though the defense has a beat to shuffle across.'
+            note: 'Great lofted diagonal to isolate #7, though the defense gets a beat to shift.'
           },
           {
-            id: 'o3', label: 'Force into #9', sublabel: 'Through double team', tag: 'TIGHT WINDOW',
-            target: { x: 84, y: 54 }, passType: 'ground', swerve: 0, score: 3.9, xg: '-0.12 xG',
+            id: 'o3', label: 'Force into #9', sublabel: 'Through double team', tag: 'TIGHT',
+            target: { x: 84, y: 54 }, passType: 'ground', swerve: 0, score: 3.9, xg: '-0.12 xG', xa: '+0.02 xA',
             metrics: ['Vision', 40, 'Timing', 38, 'Safety', 32],
             outcome: 'INTERCEPTED', outcomeStyle: 'bad', callout: 'TURNOVER!',
-            note: 'Both #6 and #4 sit directly on the passing lane—easy interception.'
+            note: 'Both #6 and #4 sit directly on the ground lane—easy interception.'
           },
           {
-            id: 'o4', label: 'Dribble at #6', sublabel: 'Carry into traffic', tag: 'HIGH RISK',
-            target: { x: 69, y: 52 }, passType: 'ground', swerve: 0, score: 4.8, xg: '-0.05 xG',
+            id: 'o4', label: 'Dribble at #6', sublabel: 'Carry into traffic', tag: 'DRIBBLE',
+            target: { x: 69, y: 52 }, passType: 'ground', swerve: 0, score: 4.8, xg: '-0.05 xG', xa: '0.00 xA',
             metrics: ['Vision', 46, 'Timing', 50, 'Safety', 45],
             outcome: 'TACKLED', outcomeStyle: 'bad', callout: 'DISPOSSESSED!',
             note: 'Running straight into the holding midfielder stalls the attack.'
@@ -1237,29 +1294,29 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Slip Overlap #2', sublabel: 'Release fullback wide', tag: 'OPEN LANE',
-            target: { x: 85, y: 13 }, passType: 'through', swerve: 2, score: 9.4, xg: '+0.55 xG',
+            id: 'o1', label: 'Slip Overlap #2', sublabel: 'Release fullback wide', tag: 'GROUND',
+            target: { x: 85, y: 13 }, passType: 'through', swerve: 2, score: 9.4, xg: '+0.55 xG', xa: '+0.51 xA',
             metrics: ['Vision', 94, 'Timing', 96, 'Safety', 92],
             outcome: 'GOAL!', outcomeStyle: 'good', callout: 'BYLINE CUTBACK!',
-            note: 'Hitting #2 in stride behind the fullback creates an uncontested cutback.'
+            note: 'Weighted ground pass hits #2 in stride behind the fullback for a clean cutback.'
           },
           {
-            id: 'o2', label: 'Early Cross to #9', sublabel: 'Whip into box', tag: 'CONTESTED',
-            target: { x: 86, y: 46 }, passType: 'lob', swerve: 4, score: 6.5, xg: '+0.18 xG',
+            id: 'o2', label: 'Early Cross to #9', sublabel: 'Lofted whip into box', tag: 'LOFTED',
+            target: { x: 86, y: 46 }, passType: 'lob', swerve: 4, score: 6.5, xg: '+0.18 xG', xa: '+0.16 xA',
             metrics: ['Vision', 66, 'Timing', 64, 'Safety', 65],
             outcome: 'CLEARED', outcomeStyle: 'mid', callout: 'HEADED AWAY!',
-            note: '#5 is tightly marking #9—an early cross is low percentage.'
+            note: '#5 is tightly marking #9—an early lofted cross is low percentage.'
           },
           {
-            id: 'o3', label: 'Cut Inside & Shoot', sublabel: 'Curled effort far post', tag: 'TIGHT WINDOW',
-            target: { x: 95, y: 54 }, passType: 'shot', swerve: -5, score: 7.2, xg: '+0.22 xG',
+            id: 'o3', label: 'Cut Inside & Shoot', sublabel: 'Curled effort far post', tag: 'SHOT',
+            target: { x: 95, y: 54 }, passType: 'shot', swerve: -5, score: 7.2, xg: '+0.22 xG', xa: '0.00 xA',
             metrics: ['Vision', 70, 'Timing', 74, 'Safety', 72],
             outcome: 'SAVED', outcomeStyle: 'mid', callout: 'FINGERTIP SAVE!',
             note: 'Decent strike, but the overlapping run was completely free.'
           },
           {
-            id: 'o4', label: 'Square Back Inside', sublabel: 'Reset possession', tag: 'TOO SAFE',
-            target: { x: 58, y: 42 }, passType: 'ground', swerve: 0, score: 5.0, xg: '+0.02 xG',
+            id: 'o4', label: 'Square Back Inside', sublabel: 'Reset possession', tag: 'SAFE',
+            target: { x: 58, y: 42 }, passType: 'ground', swerve: 0, score: 5.0, xg: '+0.02 xG', xa: '+0.01 xA',
             metrics: ['Vision', 45, 'Timing', 48, 'Safety', 85],
             outcome: 'RESET', outcomeStyle: 'bad', callout: 'MOMENTUM LOST',
             note: 'Safe pass, but it wastes a prime 2v1 overload on the flank.'
@@ -1285,32 +1342,32 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Cutback to #8', sublabel: 'Late arrival at pen spot', tag: 'OPEN LANE',
-            target: { x: 81, y: 54 }, passType: 'ground', swerve: 0, score: 9.7, xg: '+0.68 xG',
+            id: 'o1', label: 'Cutback to #8', sublabel: 'Late arrival at pen spot', tag: 'GROUND',
+            target: { x: 81, y: 54 }, passType: 'ground', swerve: 0, score: 9.7, xg: '+0.68 xG', xa: '+0.65 xA',
             metrics: ['Vision', 98, 'Timing', 97, 'Safety', 95],
             outcome: 'GOAL!', outcomeStyle: 'good', callout: 'PURE CLASS!',
-            note: 'Defenders dropped to the 6-yard box—#8 arrives completely unmarked.'
+            note: 'Defenders dropped to the 6-yard box—low cutback finds #8 completely unmarked.'
           },
           {
-            id: 'o2', label: 'Near-Post Shot', sublabel: 'Blast from tight angle', tag: 'LOW xG',
-            target: { x: 96, y: 58 }, passType: 'shot', swerve: 0, score: 4.5, xg: '+0.08 xG',
+            id: 'o2', label: 'Near-Post Shot', sublabel: 'Blast from tight angle', tag: 'SHOT',
+            target: { x: 96, y: 58 }, passType: 'shot', swerve: 0, score: 4.5, xg: '+0.08 xG', xa: '0.00 xA',
             metrics: ['Vision', 42, 'Timing', 48, 'Safety', 46],
             outcome: 'SAVED', outcomeStyle: 'bad', callout: 'ANGLE CLOSED!',
             note: 'Keeper has the near post covered; pulling it back was the killer play.'
           },
           {
-            id: 'o3', label: 'Fizz Across to #9', sublabel: 'Through 6-yard crowd', tag: 'TIGHT WINDOW',
-            target: { x: 88, y: 48 }, passType: 'ground', swerve: 0, score: 5.9, xg: '+0.15 xG',
+            id: 'o3', label: 'Fizz Across to #9', sublabel: 'Through 6-yard crowd', tag: 'TIGHT',
+            target: { x: 88, y: 48 }, passType: 'ground', swerve: 0, score: 5.9, xg: '+0.15 xG', xa: '+0.12 xA',
             metrics: ['Vision', 60, 'Timing', 58, 'Safety', 52],
             outcome: 'BLOCKED', outcomeStyle: 'bad', callout: 'BLOCKED!',
             note: '#4 and the keeper clog the six-yard lane.'
           },
           {
-            id: 'o4', label: 'Chip Back Post', sublabel: 'Float over keeper', tag: 'HIGH RISK',
-            target: { x: 91, y: 36 }, passType: 'lob', swerve: -2, score: 6.2, xg: '+0.19 xG',
+            id: 'o4', label: 'Chip Back Post', sublabel: 'Float over keeper', tag: 'LOFTED',
+            target: { x: 91, y: 36 }, passType: 'lob', swerve: -2, score: 6.2, xg: '+0.19 xG', xa: '+0.14 xA',
             metrics: ['Vision', 64, 'Timing', 60, 'Safety', 60],
             outcome: 'CLEARED', outcomeStyle: 'mid', callout: 'OVERHIT!',
-            note: 'No teammate is attacking the back post yet.'
+            note: 'Lofted chip hangs wide with no teammate attacking the back post yet.'
           }
         ]
       },
@@ -1334,29 +1391,29 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Long Switch to #7', sublabel: 'Exploit weak side', tag: 'OPEN LANE',
-            target: { x: 75, y: 17 }, passType: 'lob', swerve: -5, score: 9.5, xg: '+0.54 xG',
+            id: 'o1', label: 'Long Switch to #7', sublabel: 'Lofted diagonal weak side', tag: 'LOFTED',
+            target: { x: 75, y: 17 }, passType: 'lob', swerve: -5, score: 9.5, xg: '+0.54 xG', xa: '+0.49 xA',
             metrics: ['Vision', 97, 'Timing', 94, 'Safety', 93],
             outcome: 'GOAL!', outcomeStyle: 'good', callout: 'WORLD-CLASS SWITCH!',
-            note: 'Entire defense shifted ball-side—switching releases #7 into acres of space.'
+            note: 'Entire defense shifted ball-side—lofting it over the block frees #7 completely.'
           },
           {
             id: 'o2', label: 'Short to #11', sublabel: 'Down the touchline', tag: 'TRAPPED',
-            target: { x: 67, y: 84 }, passType: 'ground', swerve: 0, score: 4.1, xg: '-0.08 xG',
+            target: { x: 67, y: 84 }, passType: 'ground', swerve: 0, score: 4.1, xg: '-0.08 xG', xa: '+0.01 xA',
             metrics: ['Vision', 38, 'Timing', 44, 'Safety', 40],
             outcome: 'INTERCEPTED', outcomeStyle: 'bad', callout: 'PINNED IN!',
             note: '#11 is boxed in on the touchline by two defenders.'
           },
           {
-            id: 'o3', label: 'Central Bounce', sublabel: 'Play safe to midfield', tag: 'SAFE',
-            target: { x: 56, y: 54 }, passType: 'ground', swerve: 0, score: 7.0, xg: '+0.12 xG',
+            id: 'o3', label: 'Central Bounce', sublabel: 'Play safe to midfield', tag: 'GROUND',
+            target: { x: 56, y: 54 }, passType: 'ground', swerve: 0, score: 7.0, xg: '+0.12 xG', xa: '+0.08 xA',
             metrics: ['Vision', 68, 'Timing', 72, 'Safety', 88],
             outcome: 'RETAINED', outcomeStyle: 'mid', callout: 'KEPT POSSESSION',
             note: 'Safe retention, but misses the immediate kill-switch to the weak side.'
           },
           {
-            id: 'o4', label: 'Drive Through Press', sublabel: 'Split #8 on dribble', tag: 'HIGH RISK',
-            target: { x: 64, y: 68 }, passType: 'ground', swerve: 0, score: 4.6, xg: '-0.10 xG',
+            id: 'o4', label: 'Drive Through Press', sublabel: 'Split #8 on dribble', tag: 'DRIBBLE',
+            target: { x: 64, y: 68 }, passType: 'ground', swerve: 0, score: 4.6, xg: '-0.10 xG', xa: '0.00 xA',
             metrics: ['Vision', 44, 'Timing', 48, 'Safety', 38],
             outcome: 'TACKLED', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
             note: 'Dribbling into a crowded press risks a counter-attack.'
@@ -1383,29 +1440,29 @@
         ],
         options: [
           {
-            id: 'o1', label: 'Split to Pivot #6', sublabel: 'Break first press line', tag: 'OPEN LANE',
-            target: { x: 53, y: 45 }, passType: 'ground', swerve: 0, score: 9.3, xg: '+0.42 xG',
+            id: 'o1', label: 'Split to Pivot #6', sublabel: 'Break first press line', tag: 'GROUND',
+            target: { x: 53, y: 45 }, passType: 'ground', swerve: 0, score: 9.3, xg: '+0.42 xG', xa: '+0.34 xA',
             metrics: ['Vision', 94, 'Timing', 93, 'Safety', 90],
             outcome: 'BREAK!', outcomeStyle: 'good', callout: 'PRESS BROKEN!',
-            note: 'Crisp vertical pass takes both pressing forwards out of the game.'
+            note: 'Crisp vertical ground pass takes both pressing forwards out of the game.'
           },
           {
-            id: 'o2', label: 'Wide to Fullback #2', sublabel: 'Escape to flank', tag: 'SAFE WIDE',
-            target: { x: 49, y: 19 }, passType: 'ground', swerve: -2, score: 7.8, xg: '+0.20 xG',
+            id: 'o2', label: 'Wide to Fullback #2', sublabel: 'Escape to flank', tag: 'GROUND',
+            target: { x: 49, y: 19 }, passType: 'ground', swerve: -2, score: 7.8, xg: '+0.20 xG', xa: '+0.14 xA',
             metrics: ['Vision', 78, 'Timing', 76, 'Safety', 84],
             outcome: 'ESCAPED', outcomeStyle: 'mid', callout: 'CLEAN OUTLET',
             note: 'Reliable outlet, though #10 can curve his run to press #2.'
           },
           {
-            id: 'o3', label: 'Long Direct to #9', sublabel: 'Skip midfield', tag: '50/50 BALL',
-            target: { x: 72, y: 52 }, passType: 'lob', swerve: 0, score: 6.1, xg: '+0.11 xG',
+            id: 'o3', label: 'Long Direct to #9', sublabel: 'Lofted ball skip midfield', tag: 'LOFTED',
+            target: { x: 72, y: 52 }, passType: 'lob', swerve: 0, score: 6.1, xg: '+0.11 xG', xa: '+0.09 xA',
             metrics: ['Vision', 62, 'Timing', 60, 'Safety', 60],
             outcome: 'CONTESTED', outcomeStyle: 'mid', callout: 'AERIAL DUEL',
             note: 'Bypasses pressure, but surrenders control on a 50/50 aerial duel.'
           },
           {
-            id: 'o4', label: 'Hold & Turn', sublabel: 'Shield from #9', tag: 'HIGH RISK',
-            target: { x: 32, y: 56 }, passType: 'ground', swerve: 0, score: 3.4, xg: '-0.35 xG',
+            id: 'o4', label: 'Hold & Turn', sublabel: 'Shield from #9', tag: 'DRIBBLE',
+            target: { x: 32, y: 56 }, passType: 'ground', swerve: 0, score: 3.4, xg: '-0.35 xG', xa: '0.00 xA',
             metrics: ['Vision', 30, 'Timing', 34, 'Safety', 28],
             outcome: 'DISPOSSESSED', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
             note: 'Dwelling on the ball in your own third invites a catastrophic turnover.'
@@ -1431,28 +1488,28 @@
         options: [
           {
             id: 'o1', label: 'Delay & Cut Lane', sublabel: 'Shadow pass to #9', tag: 'COVER SHADOW',
-            moveTarget: { x: 25, y: 38 }, coverTarget: { x: 40, y: 24 }, score: 9.5, xg: '-0.58 xG',
+            moveTarget: { x: 25, y: 38 }, coverTarget: { x: 40, y: 24 }, score: 9.5, xg: '-0.58 xG', xa: '-0.48 xA',
             metrics: ['Position', 96, 'Timing', 95, 'Discipline', 94],
             outcome: 'STOPPED!', outcomeStyle: 'good', callout: 'TEXTBOOK DELAY!',
             note: 'Jockeying while blocking the through-ball lane buys time for recovery.'
           },
           {
             id: 'o2', label: 'Dive In at #10', sublabel: 'Step up & tackle', tag: 'HIGH RISK',
-            moveTarget: { x: 40, y: 42 }, coverTarget: { x: 44, y: 42 }, score: 3.8, xg: '+0.48 xG',
+            moveTarget: { x: 40, y: 42 }, coverTarget: { x: 44, y: 42 }, score: 3.8, xg: '+0.48 xG', xa: '+0.41 xA',
             metrics: ['Position', 36, 'Timing', 40, 'Discipline', 32],
             outcome: 'BEATEN!', outcomeStyle: 'bad', callout: 'CAUGHT OUT!',
             note: 'Lunging in 2v2 lets #10 slip the pass cleanly behind you.'
           },
           {
             id: 'o3', label: 'Drop to 6-Yard Box', sublabel: 'Give up space', tag: 'TOO DEEP',
-            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 44, y: 42 }, score: 5.9, xg: '+0.22 xG',
+            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 44, y: 42 }, score: 5.9, xg: '+0.22 xG', xa: '+0.15 xA',
             metrics: ['Position', 58, 'Timing', 60, 'Discipline', 62],
             outcome: 'SHOT FACED', outcomeStyle: 'mid', callout: 'FREE SHOT!',
             note: 'Retreating too deep hands #10 an uncontested shot from the edge.'
           },
           {
             id: 'o4', label: 'Sprint Wide to #9', sublabel: 'Abandon central lane', tag: 'GAP OPEN',
-            moveTarget: { x: 28, y: 24 }, coverTarget: { x: 40, y: 24 }, score: 4.5, xg: '+0.39 xG',
+            moveTarget: { x: 28, y: 24 }, coverTarget: { x: 40, y: 24 }, score: 4.5, xg: '+0.39 xG', xa: '+0.28 xA',
             metrics: ['Position', 44, 'Timing', 46, 'Discipline', 42],
             outcome: 'CONCEDED', outcomeStyle: 'bad', callout: 'MIDDLE WIDE OPEN!',
             note: 'Leaving the center open lets the ball carrier waltz straight to goal.'
@@ -1479,28 +1536,28 @@
         options: [
           {
             id: 'o1', label: 'Screen Pocket #10', sublabel: 'Sit in central lane', tag: 'COVER SHADOW',
-            moveTarget: { x: 31, y: 53 }, coverTarget: { x: 24, y: 52 }, score: 9.6, xg: '-0.52 xG',
+            moveTarget: { x: 31, y: 53 }, coverTarget: { x: 24, y: 52 }, score: 9.6, xg: '-0.52 xG', xa: '-0.46 xA',
             metrics: ['Position', 97, 'Timing', 95, 'Discipline', 96],
             outcome: 'INTERCEPTED!', outcomeStyle: 'good', callout: 'CLEAN INTERCEPTION!',
             note: 'Closing the central passing lane intercepts the killer split pass.'
           },
           {
             id: 'o2', label: 'Press Ball Carrier', sublabel: 'Jump out at #8', tag: 'HIGH RISK',
-            moveTarget: { x: 39, y: 55 }, coverTarget: { x: 42, y: 54 }, score: 4.4, xg: '+0.36 xG',
+            moveTarget: { x: 39, y: 55 }, coverTarget: { x: 42, y: 54 }, score: 4.4, xg: '+0.36 xG', xa: '+0.33 xA',
             metrics: ['Position', 42, 'Timing', 46, 'Discipline', 40],
             outcome: 'SPLIT!', outcomeStyle: 'bad', callout: 'PLAYED AROUND!',
             note: 'Stepping out opens the exact seam #10 is waiting to receive in.'
           },
           {
             id: 'o3', label: 'Drift Wide to #7', sublabel: 'Cover flank', tag: 'WRONG PRIORITY',
-            moveTarget: { x: 30, y: 74 }, coverTarget: { x: 34, y: 82 }, score: 4.9, xg: '+0.31 xG',
+            moveTarget: { x: 30, y: 74 }, coverTarget: { x: 34, y: 82 }, score: 4.9, xg: '+0.31 xG', xa: '+0.27 xA',
             metrics: ['Position', 48, 'Timing', 50, 'Discipline', 48],
             outcome: 'SPLIT!', outcomeStyle: 'bad', callout: 'CENTER EXPOSED!',
             note: 'Always protect the central half-space before worrying about the touchline.'
           },
           {
             id: 'o4', label: 'Drop Onto #4', sublabel: 'Flatten back line', tag: 'PASSIVE',
-            moveTarget: { x: 23, y: 58 }, coverTarget: { x: 24, y: 52 }, score: 6.4, xg: '+0.12 xG',
+            moveTarget: { x: 23, y: 58 }, coverTarget: { x: 24, y: 52 }, score: 6.4, xg: '+0.12 xG', xa: '+0.14 xA',
             metrics: ['Position', 64, 'Timing', 62, 'Discipline', 68],
             outcome: 'TURNED', outcomeStyle: 'mid', callout: 'TOO PASSIVE',
             note: 'Lets #10 receive freely on the turn at the top of the box.'
@@ -1527,28 +1584,28 @@
         options: [
           {
             id: 'o1', label: 'Track Late Runner #8', sublabel: 'Lock penalty spot', tag: 'COVER SHADOW',
-            moveTarget: { x: 20, y: 46 }, coverTarget: { x: 26, y: 50 }, score: 9.7, xg: '-0.66 xG',
+            moveTarget: { x: 20, y: 46 }, coverTarget: { x: 26, y: 50 }, score: 9.7, xg: '-0.66 xG', xa: '-0.59 xA',
             metrics: ['Position', 98, 'Timing', 96, 'Discipline', 97],
             outcome: 'BLOCKED!', outcomeStyle: 'good', callout: 'CLUTCH CLEARANCE!',
             note: 'Tracking the late midfield runner completely neutralizes the cutback.'
           },
           {
             id: 'o2', label: 'Chase Winger #7', sublabel: 'Double ball wide', tag: 'HIGH RISK',
-            moveTarget: { x: 15, y: 27 }, coverTarget: { x: 14, y: 20 }, score: 4.0, xg: '+0.52 xG',
+            moveTarget: { x: 15, y: 27 }, coverTarget: { x: 14, y: 20 }, score: 4.0, xg: '+0.52 xG', xa: '+0.47 xA',
             metrics: ['Position', 38, 'Timing', 42, 'Discipline', 36],
             outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'WIDE OPEN #8!',
             note: 'Ball-watching leaves #8 completely unmarked at the penalty spot.'
           },
           {
             id: 'o3', label: 'Drop to Goal Line', sublabel: 'Stand with #4', tag: 'TOO DEEP',
-            moveTarget: { x: 12, y: 44 }, coverTarget: { x: 13, y: 52 }, score: 5.2, xg: '+0.35 xG',
+            moveTarget: { x: 12, y: 44 }, coverTarget: { x: 13, y: 52 }, score: 5.2, xg: '+0.35 xG', xa: '+0.31 xA',
             metrics: ['Position', 50, 'Timing', 54, 'Discipline', 52],
             outcome: 'SHOT FACED', outcomeStyle: 'bad', callout: 'FREE CUTBACK!',
             note: '#4 already has the striker—dropping deep leaves the cutback zone empty.'
           },
           {
             id: 'o4', label: 'Hold Edge of Box', sublabel: 'Wait for rebound', tag: 'PASSIVE',
-            moveTarget: { x: 26, y: 38 }, coverTarget: { x: 26, y: 50 }, score: 6.1, xg: '+0.18 xG',
+            moveTarget: { x: 26, y: 38 }, coverTarget: { x: 26, y: 50 }, score: 6.1, xg: '+0.18 xG', xa: '+0.16 xA',
             metrics: ['Position', 60, 'Timing', 62, 'Discipline', 60],
             outcome: 'DANGER', outcomeStyle: 'mid', callout: 'TOO LATE!',
             note: 'Standing still lets #8 run right past your blind shoulder.'
@@ -1574,28 +1631,28 @@
         options: [
           {
             id: 'o1', label: 'Show Inside & Delay', sublabel: 'Force into help (#4)', tag: 'COVER SHADOW',
-            moveTarget: { x: 24, y: 75 }, coverTarget: { x: 36, y: 90 }, score: 9.4, xg: '-0.48 xG',
+            moveTarget: { x: 24, y: 75 }, coverTarget: { x: 36, y: 90 }, score: 9.4, xg: '-0.48 xG', xa: '-0.42 xA',
             metrics: ['Position', 95, 'Timing', 94, 'Discipline', 94],
             outcome: 'STOPPED!', outcomeStyle: 'good', callout: 'ELITE 1v2 DEFENDING!',
             note: 'Holding your ground denies the overlap and funnels #11 into support.'
           },
           {
             id: 'o2', label: 'Commit to #11', sublabel: 'Jump out early', tag: 'HIGH RISK',
-            moveTarget: { x: 34, y: 72 }, coverTarget: { x: 38, y: 74 }, score: 4.1, xg: '+0.41 xG',
+            moveTarget: { x: 34, y: 72 }, coverTarget: { x: 38, y: 74 }, score: 4.1, xg: '+0.41 xG', xa: '+0.38 xA',
             metrics: ['Position', 40, 'Timing', 42, 'Discipline', 38],
             outcome: 'OVERLAPPED!', outcomeStyle: 'bad', callout: 'EXPOSED!',
             note: 'Jumping out leaves the overlapping fullback clean through down the line.'
           },
           {
             id: 'o3', label: 'Follow Overlap #3', sublabel: 'Track outside runner', tag: 'GAP OPEN',
-            moveTarget: { x: 26, y: 86 }, coverTarget: { x: 36, y: 90 }, score: 5.3, xg: '+0.29 xG',
+            moveTarget: { x: 26, y: 86 }, coverTarget: { x: 36, y: 90 }, score: 5.3, xg: '+0.29 xG', xa: '+0.21 xA',
             metrics: ['Position', 52, 'Timing', 54, 'Discipline', 52],
             outcome: 'CUT INSIDE', outcomeStyle: 'bad', callout: 'FREE DRIVE IN!',
             note: 'Chasing the decoy runner gives #11 a free lane straight into the box.'
           },
           {
             id: 'o4', label: 'Backpedal to Box', sublabel: 'Retreat deep', tag: 'PASSIVE',
-            moveTarget: { x: 14, y: 70 }, coverTarget: { x: 38, y: 74 }, score: 6.6, xg: '+0.14 xG',
+            moveTarget: { x: 14, y: 70 }, coverTarget: { x: 38, y: 74 }, score: 6.6, xg: '+0.14 xG', xa: '+0.12 xA',
             metrics: ['Position', 66, 'Timing', 64, 'Discipline', 70],
             outcome: 'CROSS ALLOWED', outcomeStyle: 'mid', callout: 'TOO DEEP',
             note: 'Safe from being beaten, but allows an unpressured delivery.'
@@ -1622,28 +1679,28 @@
         options: [
           {
             id: 'o1', label: 'Goal-Side of #11', sublabel: 'Tuck inside back post', tag: 'COVER SHADOW',
-            moveTarget: { x: 13, y: 60 }, coverTarget: { x: 24, y: 74 }, score: 9.6, xg: '-0.61 xG',
+            moveTarget: { x: 13, y: 60 }, coverTarget: { x: 24, y: 74 }, score: 9.6, xg: '-0.61 xG', xa: '-0.54 xA',
             metrics: ['Position', 97, 'Timing', 96, 'Discipline', 95],
             outcome: 'CLEARED!', outcomeStyle: 'good', callout: 'BACK POST LOCKED!',
             note: 'Getting goal-side and inside #11 lets you clear the far-post cross cleanly.'
           },
           {
             id: 'o2', label: 'Watch Ball & Hold', sublabel: 'Stay high on flank', tag: 'BLINDSIDED',
-            moveTarget: { x: 22, y: 64 }, coverTarget: { x: 22, y: 16 }, score: 3.7, xg: '+0.55 xG',
+            moveTarget: { x: 22, y: 64 }, coverTarget: { x: 22, y: 16 }, score: 3.7, xg: '+0.55 xG', xa: '+0.49 xA',
             metrics: ['Position', 35, 'Timing', 38, 'Discipline', 34],
             outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'BLINDSIDED!',
             note: '#11 ghosts in behind you for a free tap-in at the back post.'
           },
           {
             id: 'o3', label: 'Pinch Onto #9', sublabel: 'Help center-back', tag: 'WRONG MAN',
-            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 18, y: 46 }, score: 4.8, xg: '+0.42 xG',
+            moveTarget: { x: 14, y: 48 }, coverTarget: { x: 18, y: 46 }, score: 4.8, xg: '+0.42 xG', xa: '+0.37 xA',
             metrics: ['Position', 46, 'Timing', 50, 'Discipline', 46],
             outcome: 'CONCEDED!', outcomeStyle: 'bad', callout: 'FAR POST OPEN!',
             note: '#5 already has #9 covered—leaving the back post is fatal.'
           },
           {
             id: 'o4', label: 'Step Up for Offside', sublabel: 'Push line out', tag: 'HIGH RISK',
-            moveTarget: { x: 25, y: 58 }, coverTarget: { x: 24, y: 74 }, score: 4.3, xg: '+0.38 xG',
+            moveTarget: { x: 25, y: 58 }, coverTarget: { x: 24, y: 74 }, score: 4.3, xg: '+0.38 xG', xa: '+0.33 xA',
             metrics: ['Position', 42, 'Timing', 44, 'Discipline', 40],
             outcome: 'BEATEN!', outcomeStyle: 'bad', callout: 'TIMING OFF!',
             note: 'Stepping up without the rest of the line plays #11 completely onside.'
@@ -1669,28 +1726,28 @@
         options: [
           {
             id: 'o1', label: 'Show Down the Line', sublabel: 'Shut off inside foot', tag: 'COVER SHADOW',
-            moveTarget: { x: 24, y: 31 }, coverTarget: { x: 34, y: 24 }, score: 9.5, xg: '-0.49 xG',
+            moveTarget: { x: 24, y: 31 }, coverTarget: { x: 34, y: 24 }, score: 9.5, xg: '-0.49 xG', xa: '-0.38 xA',
             metrics: ['Position', 96, 'Timing', 94, 'Discipline', 95],
             outcome: 'FORCED WIDE!', outcomeStyle: 'good', callout: 'LOCKED DOWN!',
             note: 'Angling your body to block the inside lane forces #7 onto his weaker side.'
           },
           {
             id: 'o2', label: 'Show Inside to #4', sublabel: 'Protect touchline', tag: 'DANGEROUS',
-            moveTarget: { x: 24, y: 19 }, coverTarget: { x: 34, y: 24 }, score: 4.6, xg: '+0.36 xG',
+            moveTarget: { x: 24, y: 19 }, coverTarget: { x: 34, y: 24 }, score: 4.6, xg: '+0.36 xG', xa: '+0.24 xA',
             metrics: ['Position', 44, 'Timing', 48, 'Discipline', 45],
             outcome: 'SHOT FACED', outcomeStyle: 'bad', callout: 'CURLED TOP BINS!',
             note: 'Giving an inverted winger the inside lane invites a curled shot on goal.'
           },
           {
             id: 'o3', label: 'Slide Tackle Early', sublabel: 'Lunge at #7', tag: 'HIGH RISK',
-            moveTarget: { x: 31, y: 25 }, coverTarget: { x: 34, y: 24 }, score: 3.5, xg: '+0.50 xG',
+            moveTarget: { x: 31, y: 25 }, coverTarget: { x: 34, y: 24 }, score: 3.5, xg: '+0.50 xG', xa: '+0.32 xA',
             metrics: ['Position', 34, 'Timing', 36, 'Discipline', 30],
             outcome: 'PENALTY!', outcomeStyle: 'bad', callout: 'SOLD YOURSELF!',
             note: 'Diving in at full speed lets the winger chop past you effortlessly.'
           },
           {
             id: 'o4', label: 'Drop to 6-Yard Line', sublabel: 'Give up box entry', tag: 'TOO DEEP',
-            moveTarget: { x: 13, y: 32 }, coverTarget: { x: 34, y: 24 }, score: 5.8, xg: '+0.20 xG',
+            moveTarget: { x: 13, y: 32 }, coverTarget: { x: 34, y: 24 }, score: 5.8, xg: '+0.20 xG', xa: '+0.15 xA',
             metrics: ['Position', 58, 'Timing', 56, 'Discipline', 60],
             outcome: 'BOX ENTRY', outcomeStyle: 'mid', callout: 'TOO MUCH SPACE',
             note: 'Retreating too far lets the winger carry right into the danger zone.'
@@ -1730,6 +1787,7 @@
       resGrade: document.getElementById('res-grade'),
       resScoreNum: document.getElementById('res-score-num'),
       resXg: document.getElementById('res-xg'),
+      resXa: document.getElementById('res-xa'),
       resOut: document.getElementById('res-out'),
       m1Lbl: document.getElementById('m1-lbl'), m1Val: document.getElementById('m1-val'),
       m2Lbl: document.getElementById('m2-lbl'), m2Val: document.getElementById('m2-val'),
@@ -1749,6 +1807,8 @@
       btnRetry: document.getElementById('btn-retry'),
       modalSc: document.getElementById('modal-scorecard'),
       scAvg: document.getElementById('sc-avg'),
+      scNetXg: document.getElementById('sc-net-xg'),
+      scNetXa: document.getElementById('sc-net-xa'),
       scList: document.getElementById('sc-list'),
       btnCloseSc: document.getElementById('btn-close-sc'),
       btnCopySc: document.getElementById('btn-copy-sc'),
@@ -1787,16 +1847,19 @@
 
       players: {},
       simSnap: null,
-      ball: { x: 50, y: 50, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 },
+      ball: { x: 50, y: 50, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, isLofted: false },
       ballTrail: [],
+      bounceRings: [],
       particles: [],
       confetti: [],
       netRipple: 0,
+      netRippleSide: 'right',
 
       liveElapsed: 0,
       simElapsed: 0,
       simDuration: 1.95,
       simImpactDone: false,
+      simBounceDone: false,
       hitStop: 0,
       screenShake: 0,
       callout: null,
@@ -1831,20 +1894,18 @@
       });
 
       if (sc.type === 'attack') {
-        // Show attacking half (from midfield / deepest active player to attacking goal)
         const startLx = Math.max(0, Math.min(48, minLx - 6));
         state.camX0 = Math.max(0, toPxX(startLx) - 10);
         state.camX1 = LW;
         if (state.camX1 - state.camX0 < 480) state.camX0 = Math.max(0, state.camX1 - 480);
       } else {
-        // Show defending half (from defending goal to midfield / highest active attacker)
         const endLx = Math.min(100, Math.max(52, maxLx + 6));
         state.camX0 = 0;
         state.camX1 = Math.min(LW, toPxX(endLx) + 10);
         if (state.camX1 - state.camX0 < 480) state.camX1 = Math.min(LW, state.camX0 + 480);
       }
 
-      // Compute active lateral span (Y) so mobile portrait zooms into the half-field without clipping players
+      // Compute active lateral span (Y) so mobile portrait zooms into the half-field cleanly
       let py0 = Math.max(0, toPxY(minLy) - 56);
       let py1 = Math.min(LH, toPxY(maxLy) + 56);
       const minSpanY = 340;
@@ -1898,7 +1959,6 @@
       const halfW = state.camX1 - state.camX0;
       let targetX;
       if (state.visLenX >= halfW) {
-        // Anchor directly to the active goal end (top for Attack, bottom for Defend)
         targetX = state.scenario.type === 'attack'
           ? (state.camX1 - state.visLenX)
           : state.camX0;
@@ -1910,7 +1970,6 @@
         targetX = Math.max(minPanX, Math.min(maxPanX, (focusX + bias) - state.visLenX * 0.5));
       }
 
-      // Lateral centering on the active play corridor (Y)
       const midY = (state.camY0 + state.camY1) * 0.5;
       let targetY;
       if (state.visLenY >= LH) {
@@ -1929,62 +1988,6 @@
         const smooth = 1 - Math.exp(-7.5 * dt);
         state.cameraPanX += (targetX - state.cameraPanX) * smooth;
         state.cameraPanY += (targetY - state.cameraPanY) * smooth;
-      }
-    }
-
-    function resizeCanvas() {
-      const rect = pitchStage.getBoundingClientRect();
-      if (rect.width < 10 || rect.height < 10) return;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      state.viewW = rect.width;
-      state.viewH = rect.height;
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      state.isMobilePortrait = window.innerWidth <= 820 && window.innerHeight > window.innerWidth;
-      const halfW = Math.max(480, state.camX1 - state.camX0);
-
-      if (state.isMobilePortrait) {
-        // Pitch width (LH=580) fills mobile screen width edge-to-edge so wingers are never clipped
-        state.scale = state.viewW / LH;
-        state.visLenX = state.viewH / state.scale;
-        state.offsetX = 0;
-        state.offsetY = 0;
-        updateCameraTarget(true, 0.016);
-      } else {
-        // Desktop frames ONLY the active half-field (camX0..camX1) so players & lanes are large and crisp
-        state.scale = Math.min(state.viewW / halfW, state.viewH / LH);
-        state.offsetX = (state.viewW - halfW * state.scale) / 2 - state.camX0 * state.scale;
-        state.offsetY = (state.viewH - LH * state.scale) / 2;
-      }
-
-      confCanvas.width = window.innerWidth;
-      confCanvas.height = window.innerHeight;
-    }
-
-    function updateCameraTarget(instant = false, dt = 0.016) {
-      if (!state.isMobilePortrait || !state.scenario) return;
-      const halfW = state.camX1 - state.camX0;
-      let target;
-      if (state.visLenX >= halfW) {
-        // Anchor directly to the active goal end (top for Attack, bottom for Defend)
-        target = state.scenario.type === 'attack'
-          ? (state.camX1 - state.visLenX)
-          : state.camX0;
-      } else {
-        const minPan = state.camX0;
-        const maxPan = state.camX1 - state.visLenX;
-        const focusX = toPxX(state.ball.x);
-        const bias = state.scenario.type === 'attack' ? 70 : -70;
-        target = Math.max(minPan, Math.min(maxPan, (focusX + bias) - state.visLenX * 0.5));
-      }
-      if (instant) {
-        state.cameraPanX = target;
-      } else {
-        const smooth = 1 - Math.exp(-7.5 * dt);
-        state.cameraPanX += (target - state.cameraPanX) * smooth;
       }
     }
 
@@ -2061,9 +2064,8 @@
     }
 
     /* =========================================================================
-       6. SCENARIO LOADER & OPTION CARDS
+       6. SCENARIO LOADER, ENTITY HELPERS & OPTION CARDS
        ========================================================================= */
-    // Deterministic human appearance palettes (skin tones, hair styles, hair colors)
     const SKIN_TONES = ['#f6d5b8', '#e5b58d', '#c68b59', '#9d643d', '#6e4226', '#f0c4a0'];
     const HAIR_COLORS = ['#18181b', '#3b2416', '#6b4423', '#b45309', '#1e293b', '#271a12'];
     const HAIR_STYLES = ['fade', 'afro', 'swept', 'headband', 'buzz'];
@@ -2075,6 +2077,11 @@
         hairColor: HAIR_COLORS[(h >> 1) % HAIR_COLORS.length],
         hairStyle: HAIR_STYLES[(h >> 2) % HAIR_STYLES.length]
       };
+    }
+
+    function parseMetricNum(str) {
+      const m = String(str || '0').match(/[+-]?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : 0;
     }
 
     function resetEntities(sc) {
@@ -2104,10 +2111,12 @@
       const carrier = getBallCarrier(sc);
       const bx = carrier ? carrier.x + Math.cos(carrier.angle) * 1.8 : sc.ballStart.x;
       const by = carrier ? carrier.y + Math.sin(carrier.angle) * 1.8 : sc.ballStart.y;
-      state.ball = { x: bx, y: by, z: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
+      state.ball = { x: bx, y: by, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, isLofted: false };
       state.simSnap = null;
       state.simImpactDone = false;
+      state.simBounceDone = false;
       state.ballTrail = [];
+      state.bounceRings = [];
       state.particles = [];
       state.callout = null;
       state.netRipple = 0;
@@ -2142,6 +2151,12 @@
           life: 1, color: i % 2 === 0 ? colorA : colorB, size: 2.5
         });
       }
+    }
+
+    function spawnBounceRing(lx, ly) {
+      state.bounceRings.push({ x: lx, y: ly, life: 1 });
+      spawnTurfSparks(lx, ly, 7, '#a7f3d0', '#ffffff');
+      SFX.bounce();
     }
 
     function movePlayerToward(ps, tx, ty, maxSpeed, dt) {
@@ -2229,7 +2244,6 @@
       ui.tempoPill.textContent = 'READY';
       ui.tempoPill.classList.remove('urgent');
 
-      // Show 2x2 Options, hide Result Dock
       ui.panelOptions.classList.remove('hidden');
       ui.panelResult.classList.add('hidden');
       ui.liveStatusBar.classList.remove('urgent');
@@ -2280,20 +2294,22 @@
 
     function makeDecision(opt) {
       if (state.phase !== 'preplay' && state.phase !== 'live') return;
-      SFX.kick();
+      if (opt.passType === 'lob') SFX.loftKick(); else SFX.kick();
+
       state.chosenOpt = opt;
       state.hoveredOptId = null;
       state.phase = 'simulating';
       state.simElapsed = 0;
       state.simImpactDone = false;
-      state.hitStop = 0.05; // 50ms crisp impact freeze
+      state.simBounceDone = false;
+      state.ball.isLofted = opt.passType === 'lob';
+      state.hitStop = 0.05;
       state.screenShake = 0.35;
       ui.tempoPill.textContent = 'LIVE SIM';
       ui.tempoPill.classList.remove('urgent');
       syncActionRow();
 
       const sc = state.scenario;
-      // Snapshot exact current positions so players & ball NEVER teleport when transitioning from RUN LIVE
       const playerSnap = {};
       Object.keys(state.players).forEach(id => {
         playerSnap[id] = { x: state.players[id].x, y: state.players[id].y };
@@ -2323,7 +2339,6 @@
         interceptPt: null
       };
 
-      // Trigger human action pose on controlled player (kick, dribble, or defensive lunge)
       const ctrl = state.players[sc.controlledId];
       if (ctrl) {
         if (sc.type === 'attack') {
@@ -2335,10 +2350,11 @@
         }
       }
 
-      spawnTurfSparks(state.ball.x, state.ball.y, 10);
+      spawnTurfSparks(state.ball.x, state.ball.y, 10, opt.passType === 'lob' ? '#fbbf24' : '#34d399', '#ffffff');
     }
 
     function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+    function easeOutQuad(t) { return 1 - (1 - t) * (1 - t); }
 
     function finishSimulation() {
       state.phase = 'result';
@@ -2353,23 +2369,22 @@
         SFX.bad();
       }
 
-      // Record Daily 5 result on first attempt
       if (state.mode === 'daily' && !state.isRetry && !state.dailyResults[state.dailyIndex]) {
         state.dailyResults[state.dailyIndex] = {
           title: state.scenario.title,
           type: state.scenario.type,
           score: opt.score,
+          xgVal: parseMetricNum(opt.xg),
+          xaVal: parseMetricNum(opt.xa),
           outcome: opt.outcome
         };
         renderDailyDots();
       }
 
-      // Populate Compact Result Dock (replaces 2x2 grid in place)
       const grade = opt.score >= 9.0 ? 'S' : opt.score >= 7.5 ? 'A' : opt.score >= 5.5 ? 'B' : 'C';
       ui.resGrade.textContent = grade;
       ui.resGrade.style.background = grade === 'S' ? '#10b981' : grade === 'A' ? '#22d3ee' : grade === 'B' ? '#f59e0b' : '#f43f5e';
 
-      // Fast 280ms score count-up
       const startT = performance.now();
       const targetScore = opt.score;
       function animScore(now) {
@@ -2383,6 +2398,11 @@
       const isGoodXg = (state.scenario.type === 'attack' && opt.xg.startsWith('+')) ||
                        (state.scenario.type === 'defend' && opt.xg.startsWith('-'));
       ui.resXg.classList.toggle('neg', !isGoodXg);
+
+      ui.resXa.textContent = opt.xa || '0.00 xA';
+      const isGoodXa = (state.scenario.type === 'attack' && !String(opt.xa).startsWith('-')) ||
+                       (state.scenario.type === 'defend' && String(opt.xa).startsWith('-'));
+      ui.resXa.classList.toggle('neg', !isGoodXa);
 
       ui.resOut.textContent = opt.outcome;
       ui.m1Lbl.textContent = opt.metrics[0]; ui.m1Val.textContent = opt.metrics[1];
@@ -2406,9 +2426,17 @@
       syncActionRow();
     }
 
+    function formatSigned(val) {
+      return (val >= 0 ? '+' : '') + val.toFixed(2);
+    }
+
     function showScorecard() {
       const avg = state.dailyResults.reduce((a, b) => a + b.score, 0) / Math.max(1, state.dailyResults.length);
+      const netXg = state.dailyResults.reduce((a, b) => a + (b.type === 'attack' ? b.xgVal : -b.xgVal), 0);
+      const netXa = state.dailyResults.reduce((a, b) => a + (b.type === 'attack' ? b.xaVal : -b.xaVal), 0);
       ui.scAvg.textContent = avg.toFixed(1);
+      ui.scNetXg.textContent = `Net xG: ${formatSigned(netXg)}`;
+      ui.scNetXa.textContent = `Net xA: ${formatSigned(netXa)}`;
       ui.scList.innerHTML = '';
       state.dailyResults.forEach((r, idx) => {
         const row = document.createElement('div');
@@ -2424,8 +2452,10 @@
 
     function copyScorecard() {
       const avg = state.dailyResults.reduce((a, b) => a + b.score, 0) / Math.max(1, state.dailyResults.length);
+      const netXg = state.dailyResults.reduce((a, b) => a + (b.type === 'attack' ? b.xgVal : -b.xgVal), 0);
+      const netXa = state.dailyResults.reduce((a, b) => a + (b.type === 'attack' ? b.xaVal : -b.xaVal), 0);
       const blocks = state.dailyResults.map(r => r.score >= 9 ? '🟩' : r.score >= 7 ? '🟦' : r.score >= 5 ? '🟨' : '🟥').join('');
-      const text = `Pitch IQ Daily 5 — ${avg.toFixed(1)}/10\n${blocks}`;
+      const text = `Pitch IQ Daily 5 — ${avg.toFixed(1)}/10\nNet xG: ${formatSigned(netXg)} | Net xA: ${formatSigned(netXa)}\n${blocks}`;
       const ta = document.createElement('textarea');
       ta.value = text;
       document.body.appendChild(ta);
@@ -2437,7 +2467,7 @@
     }
 
     /* =========================================================================
-       8. SIMULATION & ANIMATION LOOP
+       8. SIMULATION & ANIMATION LOOP (LOFTED VS GROUND PHYSICS)
        ========================================================================= */
     function spawnConfetti() {
       const cols = ['#10b981', '#22d3ee', '#fbbf24', '#ffffff'];
@@ -2461,7 +2491,13 @@
       state.lastTime = now;
 
       if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 2.5);
-      if (state.netRipple > 0) state.netRipple = Math.max(0, state.netRipple - dt * 1.8);
+      if (state.netRipple > 0) state.netRipple = Math.max(0, state.netRipple - dt * 1.6);
+
+      // Update turf bounce rings
+      for (let i = state.bounceRings.length - 1; i >= 0; i--) {
+        state.bounceRings[i].life -= dt * 2.4;
+        if (state.bounceRings[i].life <= 0) state.bounceRings.splice(i, 1);
+      }
 
       // Update particles
       for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -2495,7 +2531,6 @@
 
       if (!state.scenario) return;
 
-      // Reticle spring scale
       state.scenario.options.forEach(o => {
         const target = state.hoveredOptId === o.id ? 1.22 : 1.0;
         state.reticleScale[o.id] += (target - state.reticleScale[o.id]) * 0.22;
@@ -2506,7 +2541,6 @@
         return;
       }
 
-      // Decay human action pose timers
       Object.values(state.players).forEach(ps => {
         if (ps.kickTimer > 0) ps.kickTimer = Math.max(0, ps.kickTimer - dt);
         if (ps.tackleTimer > 0) ps.tackleTimer = Math.max(0, ps.tackleTimer - dt);
@@ -2537,7 +2571,6 @@
           }
         });
 
-        // Ball sits naturally ahead of the carrier's boots with subtle dribble-tap rhythm
         const carrier = getBallCarrier(state.scenario);
         if (carrier) {
           const dribbleLead = 1.9 + Math.abs(Math.sin(carrier.stride * 0.8)) * 0.95;
@@ -2549,13 +2582,12 @@
         updateCameraTarget(false, dt);
 
         if (rem <= 0) {
-          // Auto-pick lowest-scoring hesitation option if timer expires
           const worst = [...state.scenario.options].sort((a, b) => a.score - b.score)[0];
           makeDecision(worst);
         }
       }
 
-      // Causal Play Simulation (1.95s) — Cohesive Multi-Player Movement + Ball Physics
+      // Causal Play Simulation (1.95s)
       if (state.phase === 'simulating' && state.chosenOpt && state.simSnap) {
         state.simElapsed += dt;
         const t = Math.min(1, state.simElapsed / state.simDuration);
@@ -2567,52 +2599,45 @@
           const start = snap.ballStart;
           const end = opt.target;
           const isDribble = snap.isDribbleAction;
+          const isLofted = opt.passType === 'lob';
           const isBadStop = opt.outcome === 'INTERCEPTED' || opt.outcome === 'BLOCKED' || opt.outcome === 'TACKLED' || opt.outcome === 'DISPOSSESSED';
           const isSaved = opt.outcome === 'SAVED';
           const isCleared = opt.outcome === 'CLEARED';
           const isGoal = opt.outcome === 'GOAL!';
           const isDirectShot = opt.passType === 'shot';
-          const arriveT = isDirectShot ? 0.66 : (isBadStop ? 0.48 : 0.52);
+          const arriveT = isDirectShot ? 0.64 : (isLofted ? 0.60 : (isBadStop ? 0.48 : 0.50));
 
-          // 1. Move ALL players organically so the play physically completes
+          // 1. Move ALL players organically so every play completes
           sc.players.forEach(p => {
             const ps = state.players[p.id];
             if (!ps) return;
             if (p.id === sc.controlledId) {
               if (isDribble) {
-                // Controlled player actively dribbles toward the chosen spot
                 movePlayerToward(ps, end.x, end.y, 20, dt);
               } else {
-                // Passer follows through forward after releasing the ball
                 movePlayerToward(ps, Math.min(92, snap.players[p.id].x + 7), snap.players[p.id].y, 10, dt);
               }
             } else if (p.id === snap.receiverId && !isDirectShot) {
-              // Receiver sprints onto the pass target, then drives forward to complete the play
               const rx = t < arriveT ? end.x : Math.min(93, end.x + (isGoal ? 5 : 10));
               const ry = t < arriveT ? end.y : end.y + (50 - end.y) * 0.12;
               movePlayerToward(ps, rx, ry, 28, dt);
             } else if (p.id === snap.interceptorId) {
-              // Nearest defender sprints to intercept, tackle, or recover
               const ix = isDribble ? end.x : (isBadStop ? (start.x + end.x) * 0.56 : end.x - 1.5);
               const iy = isDribble ? end.y : (isBadStop ? (start.y + end.y) * 0.56 : end.y + 1.5);
               movePlayerToward(ps, ix, iy, isBadStop ? 26 : 16, dt);
             } else if (p.team === 'gk') {
-              // Goalkeeper tracks the ball Y across the goal mouth
               const gkTargetY = Math.max(40, Math.min(60, 50 + (state.ball.y - 50) * 0.35));
               movePlayerToward(ps, ps.x, gkTargetY, 15, dt);
             } else if (p.team === 'you') {
-              // Supporting teammates make forward runs
               movePlayerToward(ps, Math.min(92, snap.players[p.id].x + 11), snap.players[p.id].y, 12, dt);
             } else {
-              // Other defenders track back toward goal
               movePlayerToward(ps, Math.min(91, snap.players[p.id].x + 7), snap.players[p.id].y + (state.ball.y - snap.players[p.id].y) * 0.2, 12, dt);
             }
           });
 
-          // 2. Ball trajectory & secondary physics
+          // 2. Distinct Lofted vs Ground Ball Physics
           if (t <= arriveT) {
             const p1 = t / arriveT;
-            const e1 = easeOutQuart(p1);
             if (isDribble) {
               const ctrl = state.players[sc.controlledId];
               state.ball.x = ctrl.x + Math.cos(ctrl.angle) * 2.0;
@@ -2624,18 +2649,51 @@
               const targetY = isBadStop ? (start.y + end.y) * 0.56 : end.y;
               const mx = (start.x + targetX) * 0.5;
               const my = (start.y + targetY) * 0.5 + (opt.swerve || 0);
-              state.ball.x = (1 - e1) * (1 - e1) * start.x + 2 * (1 - e1) * e1 * mx + e1 * e1 * targetX;
-              state.ball.y = (1 - e1) * (1 - e1) * start.y + 2 * (1 - e1) * e1 * my + e1 * e1 * targetY;
-              state.ball.z = opt.passType === 'lob'
-                ? Math.sin(p1 * Math.PI) * 28
-                : (isDirectShot ? Math.sin(p1 * Math.PI) * 9 : Math.max(0, Math.sin(p1 * Math.PI * 2) * 1.5));
-              state.ball.spin += dt * (20 - p1 * 6);
+
+              if (isLofted) {
+                // LOFTED PASS: constant horizontal air-speed (low drag), high parabolic gravity arc + turf bounce at 82%
+                const eAir = p1;
+                state.ball.x = (1 - eAir) * (1 - eAir) * start.x + 2 * (1 - eAir) * eAir * mx + eAir * eAir * targetX;
+                state.ball.y = (1 - eAir) * (1 - eAir) * start.y + 2 * (1 - eAir) * eAir * my + eAir * eAir * targetY;
+                if (p1 < 0.82) {
+                  const ap = p1 / 0.82;
+                  state.ball.z = 4 * ap * (1 - ap) * 38; // High parabolic arc
+                } else {
+                  if (!state.simBounceDone) {
+                    state.simBounceDone = true;
+                    spawnBounceRing(state.ball.x, state.ball.y);
+                  }
+                  const bp = (p1 - 0.82) / 0.18;
+                  state.ball.z = 4 * bp * (1 - bp) * 9; // Crisp secondary turf hop
+                }
+                state.ball.spin += dt * 9;
+              } else if (isDirectShot) {
+                // POWER SHOT: fast low-rising drive
+                const eShot = easeOutQuad(p1);
+                state.ball.x = (1 - eShot) * (1 - eShot) * start.x + 2 * (1 - eShot) * eShot * mx + eShot * eShot * targetX;
+                state.ball.y = (1 - eShot) * (1 - eShot) * start.y + 2 * (1 - eShot) * eShot * my + eShot * eShot * targetY;
+                state.ball.z = Math.sin(p1 * Math.PI) * 11;
+                state.ball.spin += dt * 28;
+              } else {
+                // GROUND / THROUGH PASS: realistic turf friction deceleration, skims grass, rapid rolling spin
+                const eGround = easeOutQuart(p1);
+                state.ball.x = (1 - eGround) * (1 - eGround) * start.x + 2 * (1 - eGround) * eGround * mx + eGround * eGround * targetX;
+                state.ball.y = (1 - eGround) * (1 - eGround) * start.y + 2 * (1 - eGround) * eGround * my + eGround * eGround * targetY;
+                state.ball.z = 0;
+                state.ball.spin += dt * (26 - p1 * 12);
+                if (Math.random() < 0.35) {
+                  state.particles.push({
+                    x: state.ball.x, y: state.ball.y,
+                    vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4,
+                    life: 0.45, color: '#34d399', size: 1.5
+                  });
+                }
+              }
             }
           } else {
             const p2 = (t - arriveT) / (1 - arriveT);
             const e2 = easeOutQuart(p2);
 
-            // Trigger one-time impact event (kick, intercept, save, clearance)
             if (!state.simImpactDone) {
               state.simImpactDone = true;
               if (isGoal) {
@@ -2677,7 +2735,7 @@
 
             if (isGoal) {
               const goalY = end.y < 50 ? 45 : 55;
-              state.ball.x = end.x + (99 - end.x) * e2;
+              state.ball.x = end.x + (99.2 - end.x) * e2;
               state.ball.y = end.y + (goalY - end.y) * e2;
               state.ball.z = Math.sin(p2 * Math.PI) * 10;
               state.ball.spin += dt * 24;
@@ -2686,12 +2744,12 @@
                 gk.diveTimer = 0.78;
                 gk.diveDir = goalY < 50 ? -1 : 1;
               }
-              if (p2 > 0.68 && state.netRipple === 0) {
+              if (p2 > 0.65 && state.netRipple === 0) {
                 state.netRipple = 1;
+                state.netRippleSide = 'right';
                 state.screenShake = 0.5;
               }
             } else if (isBadStop && snap.interceptPt) {
-              // Deflect ball backward/outward off defender's block/tackle
               const outY = snap.interceptPt.y < 50 ? snap.interceptPt.y - 16 : snap.interceptPt.y + 16;
               state.ball.x = snap.interceptPt.x - 14 * e2;
               state.ball.y = snap.interceptPt.y + (outY - snap.interceptPt.y) * e2;
@@ -2699,7 +2757,6 @@
               state.ball.spin -= dt * 14;
             } else if (isSaved && snap.interceptPt) {
               if (!isDirectShot && p2 < 0.45) {
-                // Receiver takes shot toward goal first, then GK parries
                 const sp = p2 / 0.45;
                 state.ball.x = end.x + (93 - end.x) * sp;
                 state.ball.y = end.y + (50 - end.y) * sp;
@@ -2716,10 +2773,9 @@
             } else if (isCleared && snap.interceptPt) {
               state.ball.x = snap.interceptPt.x - 26 * e2;
               state.ball.y = snap.interceptPt.y + (snap.interceptPt.y < 50 ? -18 : 18) * e2;
-              state.ball.z = Math.sin(p2 * Math.PI) * 26;
+              state.ball.z = Math.sin(p2 * Math.PI) * 28;
               state.ball.spin -= dt * 14;
             } else {
-              // Safe retention / break / chance: receiver dribbles forward with ball at boots
               const rec = snap.receiverId ? state.players[snap.receiverId] : null;
               if (rec) {
                 state.ball.x = rec.x + Math.cos(rec.angle) * 2.2;
@@ -2730,16 +2786,14 @@
             }
           }
         } else {
-          // DEFENDING SIMULATION: Cohesive defender movement + attacker play
+          // DEFENDING SIMULATION
           const uPs = state.players[sc.controlledId];
           const isGoodDef = opt.score >= 8.0;
           const isConceded = opt.score < 5.5;
           const clashT = 0.58;
 
-          // 1. Controlled defender sprints smoothly from snapped live position to moveTarget
           movePlayerToward(uPs, opt.moveTarget.x, opt.moveTarget.y, 26, dt);
 
-          // 2. Move opponents & teammates realistically
           sc.players.forEach(p => {
             const ps = state.players[p.id];
             if (!ps || p.id === sc.controlledId) return;
@@ -2755,19 +2809,17 @@
               const ty = snap.players[p.id].y + (50 - snap.players[p.id].y) * 0.25;
               movePlayerToward(ps, tx, ty, 18, dt);
             } else {
-              // Supporting defender holds shape
               movePlayerToward(ps, Math.max(10, ps.x - 4), ps.y, 10, dt);
             }
           });
 
-          // 3. Ball physics: opponent passes/drives into your block OR beats you to goal
           if (t <= clashT) {
             const p1 = t / clashT;
             const e1 = easeOutQuart(p1);
             const targetPt = isGoodDef ? opt.moveTarget : { x: 14, y: 48 };
             state.ball.x = snap.ballStart.x + (targetPt.x - snap.ballStart.x) * e1;
             state.ball.y = snap.ballStart.y + (targetPt.y - snap.ballStart.y) * e1;
-            state.ball.z = Math.max(0, Math.sin(p1 * Math.PI) * 3);
+            state.ball.z = sc.id === 'def-backpost' ? 4 * p1 * (1 - p1) * 26 : 0;
             state.ball.spin += dt * 18;
           } else {
             const p2 = (t - clashT) / (1 - clashT);
@@ -2776,7 +2828,7 @@
             if (!state.simImpactDone) {
               state.simImpactDone = true;
               if (isGoodDef) {
-                SFX.kick();
+                SFX.loftKick();
                 uPs.tackleTimer = 0.55;
                 state.hitStop = 0.045;
                 state.screenShake = 0.35;
@@ -2794,28 +2846,27 @@
             }
 
             if (isGoodDef && snap.interceptPt) {
-              // Clean defensive clearance upfield
               state.ball.x = snap.interceptPt.x + 26 * e2;
               state.ball.y = snap.interceptPt.y + (snap.interceptPt.y < 50 ? -12 : 12) * e2;
-              state.ball.z = Math.sin(p2 * Math.PI) * 20;
+              state.ball.z = 4 * p2 * (1 - p2) * 26;
               state.ball.spin -= dt * 16;
             } else if (snap.interceptPt) {
-              // Shot / break toward your goal
-              const goalX = isConceded ? 2 : 9;
+              const goalX = isConceded ? 0.8 : 9;
               state.ball.x = snap.interceptPt.x + (goalX - snap.interceptPt.x) * e2;
               state.ball.y = snap.interceptPt.y + (50 - snap.interceptPt.y) * e2;
               state.ball.z = Math.sin(p2 * Math.PI) * 8;
               state.ball.spin += dt * 20;
               if (isConceded && p2 > 0.65 && state.netRipple === 0) {
                 state.netRipple = 1;
+                state.netRippleSide = 'left';
                 state.screenShake = 0.45;
               }
             }
           }
         }
 
-        state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z });
-        if (state.ballTrail.length > 14) state.ballTrail.shift();
+        state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z, loft: state.ball.z > 8 });
+        if (state.ballTrail.length > 16) state.ballTrail.shift();
 
         if (t > 0.55 && !state.callout) {
           state.callout = { text: opt.callout, style: opt.outcomeStyle };
@@ -2825,18 +2876,18 @@
         if (t >= 1) finishSimulation();
       }
 
-      // Teach Tape Replay (highlights optimal lane with ghost ball travel)
+      // Teach Tape Replay
       if (state.phase === 'teachtape') {
         state.simElapsed += dt;
         const best = [...state.scenario.options].sort((a, b) => b.score - a.score)[0];
         const tp = Math.min(1, state.simElapsed / 1.4);
-        const te = easeOutQuart(tp);
+        const te = best.passType === 'lob' ? tp : easeOutQuart(tp);
         if (state.scenario.type === 'attack') {
           const st = state.scenario.ballStart;
           const en = best.target;
           state.ball.x = st.x + (en.x - st.x) * te;
           state.ball.y = st.y + (en.y - st.y) * te;
-          state.ball.z = best.passType === 'lob' ? Math.sin(tp * Math.PI) * 22 : 0;
+          state.ball.z = best.passType === 'lob' ? 4 * tp * (1 - tp) * 32 : 0;
           state.ball.spin += dt * 14;
         } else {
           const uPs = state.players[state.scenario.controlledId];
@@ -2852,13 +2903,89 @@
     }
 
     /* =========================================================================
-       9. PITCH, ARTICULATED PLAYERS, 2.5D BALL & OVERLAY RENDERER
+       9. PITCH, WOVEN GOAL NETS, HUMAN PLAYERS & 2.5D BALL RENDERER
        ========================================================================= */
     function withUpright(x, y, fn) {
       ctx.save();
       ctx.translate(x, y);
       if (state.isMobilePortrait) ctx.rotate(Math.PI / 2);
       fn();
+      ctx.restore();
+    }
+
+    function drawGoalNet(side, now) {
+      const gH = 96;
+      const gD = 26;
+      const gy0 = (LH - gH) / 2;
+      const gy1 = gy0 + gH;
+      const isRight = side === 'right';
+      const gxLine = isRight ? (LW - PAD_X) : PAD_X;
+      const dir = isRight ? 1 : -1;
+      const rip = (state.netRipple > 0 && state.netRippleSide === side)
+        ? Math.sin(now * 0.045) * 6.5 * state.netRipple
+        : 0;
+      const backX = gxLine + dir * (gD + Math.max(0, rip));
+
+      ctx.save();
+
+      // 1. Shaded goal interior
+      ctx.beginPath();
+      ctx.moveTo(gxLine, gy0);
+      ctx.lineTo(gxLine + dir * gD, gy0 + 4);
+      ctx.quadraticCurveTo(backX + dir * (rip * 0.8), LH / 2, gxLine + dir * gD, gy1 - 4);
+      ctx.lineTo(gxLine, gy1);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(4, 15, 10, 0.42)';
+      ctx.fill();
+
+      // 2. Woven net mesh (horizontal & vertical cords)
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+      ctx.lineWidth = 1;
+      const step = 7;
+      for (let y = gy0; y <= gy1; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(gxLine, y);
+        ctx.quadraticCurveTo(gxLine + dir * (gD * 0.65), y + rip * 0.2, backX + dir * 4, y);
+        ctx.stroke();
+      }
+      for (let d = 5; d <= gD + 8; d += step) {
+        const x = gxLine + dir * d;
+        ctx.beginPath();
+        ctx.moveTo(x, gy0);
+        ctx.quadraticCurveTo(x + dir * (rip * 0.7), LH / 2, x, gy1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Back net frame & metallic stanchions
+      ctx.save();
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(gxLine, gy0);
+      ctx.lineTo(gxLine + dir * gD, gy0 + 4);
+      ctx.quadraticCurveTo(backX + dir * (rip * 0.8), LH / 2, gxLine + dir * gD, gy1 - 4);
+      ctx.lineTo(gxLine, gy1);
+      ctx.stroke();
+
+      // 4. Crisp white goalposts & crossbar line + circular post caps
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(gxLine, gy0);
+      ctx.lineTo(gxLine, gy1);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      [gy0, gy1].forEach(py => {
+        ctx.beginPath();
+        ctx.arc(gxLine, py, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
       ctx.restore();
     }
 
@@ -2901,7 +3028,7 @@
       }
 
       // Pitch markings
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.lineWidth = 2;
       ctx.strokeRect(PAD_X, PAD_Y, LW - PAD_X * 2, LH - PAD_Y * 2);
 
@@ -2914,7 +3041,7 @@
       ctx.arc(LW / 2, LH / 2, 68, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Penalty boxes
+      // Penalty boxes & penalty spots
       const boxH = 260, boxW = 135;
       ctx.strokeRect(PAD_X, (LH - boxH) / 2, boxW, boxH);
       ctx.strokeRect(LW - PAD_X - boxW, (LH - boxH) / 2, boxW, boxH);
@@ -2924,13 +3051,14 @@
       ctx.strokeRect(PAD_X, (LH - sixH) / 2, sixW, sixH);
       ctx.strokeRect(LW - PAD_X - sixW, (LH - sixH) / 2, sixW, sixH);
 
-      // Goals with ripple
-      const gH = 92, gD = 20;
-      const rip = state.netRipple > 0 ? Math.sin(now * 0.04) * 5 * state.netRipple : 0;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(PAD_X - gD, (LH - gH) / 2, gD, gH);
-      ctx.strokeRect(LW - PAD_X, (LH - gH) / 2, gD + rip, gH);
+      // Penalty spots
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath(); ctx.arc(PAD_X + 94, LH / 2, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(LW - PAD_X - 94, LH / 2, 3, 0, Math.PI * 2); ctx.fill();
+
+      // Woven Goal Nets on both ends
+      drawGoalNet('left', now);
+      drawGoalNet('right', now);
     }
 
     function drawTacticalOverlays(now) {
@@ -2952,9 +3080,10 @@
         if (sc.type === 'attack') {
           const bx = toPxX(state.ball.x), by = toPxY(state.ball.y);
           const tx = toPxX(opt.target.x), ty = toPxY(opt.target.y);
+          const isLoft = opt.passType === 'lob';
           const cx = toPxX((state.ball.x + opt.target.x) / 2);
           const cy = toPxY((state.ball.y + opt.target.y) / 2 + (opt.swerve || 0));
-          const col = isTeach ? '#fbbf24' : (isHov ? '#22d3ee' : 'rgba(52, 211, 153, 0.55)');
+          const col = isTeach ? '#fbbf24' : (isHov ? '#22d3ee' : (isLoft ? 'rgba(251, 191, 36, 0.68)' : 'rgba(52, 211, 153, 0.58)'));
 
           ctx.save();
           ctx.beginPath();
@@ -2962,9 +3091,25 @@
           ctx.quadraticCurveTo(cx, cy, tx, ty);
           ctx.strokeStyle = col;
           ctx.lineWidth = (isHov ? 4 : 2.4) * (state.isMobilePortrait ? 1.25 : 1);
-          if (opt.passType !== 'ground') ctx.setLineDash([7, 5]);
+          if (isLoft) ctx.setLineDash([4, 6]);
+          else if (opt.passType !== 'ground') ctx.setLineDash([8, 5]);
           ctx.stroke();
           ctx.restore();
+
+          // Subtle LOFT badge on aerial pass trajectories
+          if (isLoft && (isHov || isTeach)) {
+            withUpright(cx, cy, () => {
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.92)';
+              ctx.beginPath();
+              ctx.roundRect(-18, -8, 36, 15, 4);
+              ctx.fill();
+              ctx.fillStyle = '#020617';
+              ctx.font = '900 9px JetBrains Mono, monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('LOFT', 0, 0);
+            });
+          }
 
           // Target reticle
           ctx.save();
@@ -3041,12 +3186,8 @@
       const isDefending = !isAtt && isUser;
       const app = ps.appearance || getPlayerAppearance(p);
 
-      // Compute screen-space facing direction (-1 left, +1 right)
       let screenDx = Math.cos(ps.angle);
-      if (state.isMobilePortrait) {
-        // In portrait, logical +Y maps to screen +X
-        screenDx = Math.sin(ps.angle);
-      }
+      if (state.isMobilePortrait) screenDx = Math.sin(ps.angle);
       if (Math.abs(screenDx) > 0.15) {
         ps.facing = screenDx >= 0 ? 1 : -1;
       } else if (state.ball) {
@@ -3054,18 +3195,16 @@
         if (Math.abs(bdx) > 1) ps.facing = bdx >= 0 ? 1 : -1;
       }
 
-      // Kit colors by team
       const jerseyCol = p.team === 'you' ? '#0ea5e9' : (p.team === 'opp' ? '#ef4444' : '#eab308');
       const jerseyTrim = p.team === 'you' ? '#e0f2fe' : (p.team === 'opp' ? '#fca5a5' : '#fef08a');
       const shortsCol = p.team === 'you' ? '#f8fafc' : (p.team === 'opp' ? '#1e293b' : '#0f172a');
       const sockCol = p.team === 'you' ? '#0284c7' : (p.team === 'opp' ? '#dc2626' : '#16a34a');
       const bootCol = '#0f172a';
 
-      // Render entire human footballer UPRIGHT in screen space (feet at y=0, head at top)
       withUpright(px, py, () => {
         ctx.scale(s, s);
 
-        // 1. Subtle glowing selection ring ON THE GRASS beneath the feet (not around the head)
+        // 1. Grass-level selection ring
         if (isUser) {
           const pulse = 0.5 + 0.5 * Math.sin(now / 180);
           ctx.save();
@@ -3079,7 +3218,7 @@
           ctx.restore();
         }
 
-        // 2. Soft dark elliptical ground shadow directly under the boots
+        // 2. Ground shadow
         ctx.save();
         ctx.beginPath();
         ctx.ellipse(0, 3.5, 11, 4.2, 0, 0, Math.PI * 2);
@@ -3092,18 +3231,15 @@
           ctx.save();
           ctx.translate(ps.diveDir * 8, -10);
           ctx.rotate(ps.diveDir * 1.25);
-          // Outstretched legs
           ctx.fillStyle = shortsCol;
           ctx.fillRect(-4, 2, 8, 7);
           ctx.fillStyle = sockCol;
           ctx.fillRect(-3.5, 9, 3, 8);
           ctx.fillRect(0.5, 9, 3, 8);
-          // Torso
           ctx.fillStyle = jerseyCol;
           ctx.beginPath();
           ctx.roundRect(-5.5, -10, 11, 13, 3);
           ctx.fill();
-          // Outstretched arms + bright GK gloves
           ctx.strokeStyle = jerseyCol;
           ctx.lineWidth = 3;
           ctx.beginPath();
@@ -3115,7 +3251,6 @@
           ctx.arc(-7, -21, 2.8, 0, Math.PI * 2);
           ctx.arc(7, -21, 2.8, 0, Math.PI * 2);
           ctx.fill();
-          // Head
           ctx.fillStyle = app.skin;
           ctx.beginPath();
           ctx.arc(0, -14.5, 4.4, 0, Math.PI * 2);
@@ -3124,10 +3259,8 @@
           return;
         }
 
-        // Animation parameters: stride, breathing bob, crouch, kick
         const isRunning = ps.speed > 0.25;
         const strideSin = isRunning ? Math.sin(ps.stride) : 0;
-        const strideCos = isRunning ? Math.cos(ps.stride) : 0;
         const bob = isRunning ? Math.abs(strideSin) * -2.2 : Math.sin(now / 320 + p.num) * 0.7;
         const crouch = (isDefending || ps.tackleTimer > 0) ? 2.6 : 0;
         const kickPhase = ps.kickTimer > 0 ? Math.sin((ps.kickTimer / 0.42) * Math.PI) : 0;
@@ -3136,7 +3269,7 @@
         ctx.save();
         ctx.translate(0, bob + crouch);
 
-        // --- BACK ARM (pumps opposite front leg) ---
+        // Back Arm
         const backArmSwing = isRunning ? -strideSin * 4.5 : (isDefending ? -4 : 0);
         ctx.save();
         ctx.strokeStyle = app.skin;
@@ -3146,7 +3279,6 @@
         ctx.moveTo(-f * 5.2, -18.5);
         ctx.lineTo(-f * (6.8 + (isDefending ? 2.5 : 0)) + backArmSwing * 0.4, -12.5 + backArmSwing * 0.3);
         ctx.stroke();
-        // Back sleeve
         ctx.strokeStyle = jerseyCol;
         ctx.lineWidth = 3.2;
         ctx.beginPath();
@@ -3155,7 +3287,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // --- ANIMATED LEGS, SHORTS, SOCKS & CLEATS ---
+        // Animated Legs, Shorts, Socks & Cleats
         const drawLeg = (side, swing, isKickLeg) => {
           const hipX = side * 3.1;
           const hipY = -9.5;
@@ -3176,7 +3308,6 @@
             kneeY = -3.0;
           }
 
-          // Thigh (skin)
           ctx.strokeStyle = app.skin;
           ctx.lineWidth = 3.2;
           ctx.lineCap = 'round';
@@ -3185,7 +3316,6 @@
           ctx.lineTo(kneeX, kneeY);
           ctx.stroke();
 
-          // Sock (lower leg)
           ctx.strokeStyle = sockCol;
           ctx.lineWidth = 2.9;
           ctx.beginPath();
@@ -3193,7 +3323,6 @@
           ctx.lineTo(footX, footY);
           ctx.stroke();
 
-          // White sock top stripe
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
@@ -3201,17 +3330,14 @@
           ctx.lineTo(kneeX + 1.2, kneeY + 0.8);
           ctx.stroke();
 
-          // Cleat / Boot
           ctx.fillStyle = bootCol;
           ctx.beginPath();
           ctx.ellipse(footX + f * 1.3, footY + 0.8, 3.0, 1.6, 0, 0, Math.PI * 2);
           ctx.fill();
-          // Boot accent stripe
           ctx.fillStyle = jerseyTrim;
           ctx.fillRect(footX + f * 0.4, footY + 0.2, 1.8, 0.8);
         };
 
-        // Draw back leg first, then front leg
         drawLeg(-1, -strideSin, f < 0);
         drawLeg(1, strideSin, f > 0);
 
@@ -3224,17 +3350,16 @@
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
-        // --- ATHLETIC TAPERED TORSO & KIT ---
+        // Tapered Torso & Kit
         ctx.fillStyle = jerseyCol;
         ctx.beginPath();
-        ctx.moveTo(-6.2, -21.2); // left shoulder
-        ctx.lineTo(6.2, -21.2);  // right shoulder
-        ctx.lineTo(5.0, -11.2);  // right waist
-        ctx.lineTo(-5.0, -11.2); // left waist
+        ctx.moveTo(-6.2, -21.2);
+        ctx.lineTo(6.2, -21.2);
+        ctx.lineTo(5.0, -11.2);
+        ctx.lineTo(-5.0, -11.2);
         ctx.closePath();
         ctx.fill();
 
-        // Subtle vertical kit stripe & collar trim
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
         ctx.fillRect(-1.8, -21.0, 3.6, 9.6);
         ctx.strokeStyle = jerseyTrim;
@@ -3243,14 +3368,13 @@
         ctx.arc(0, -21.0, 2.6, 0.15, Math.PI - 0.15);
         ctx.stroke();
 
-        // Crisp readable jersey number on the shirt
         ctx.fillStyle = p.team === 'gk' ? '#0f172a' : '#ffffff';
         ctx.font = '900 6.8px JetBrains Mono, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(p.num), 0, -15.6);
 
-        // --- FRONT ARM & HAND / GK GLOVE ---
+        // Front Arm
         const frontArmSwing = isRunning ? strideSin * 4.5 : (isDefending ? 4 : 0);
         const handX = f * (6.8 + (isDefending ? 2.5 : 0)) + frontArmSwing * 0.45;
         const handY = -12.5 - frontArmSwing * 0.3;
@@ -3261,14 +3385,12 @@
         ctx.moveTo(f * 5.2, -18.5);
         ctx.lineTo(handX, handY);
         ctx.stroke();
-        // Front sleeve
         ctx.strokeStyle = jerseyCol;
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.moveTo(f * 5.0, -19.5);
         ctx.lineTo(f * 6.2, -16.0);
         ctx.stroke();
-        // GK Gloves
         if (p.team === 'gk') {
           ctx.fillStyle = '#4ade80';
           ctx.beginPath();
@@ -3276,12 +3398,10 @@
           ctx.fill();
         }
 
-        // --- HUMAN HEAD, FACE CUE & DISTINCT HAIRSTYLE ---
+        // Head & Hairstyles
         const headY = -25.6;
-        // Neck
         ctx.fillStyle = app.skin;
         ctx.fillRect(-1.6, -22.2, 3.2, 2.2);
-        // Head
         ctx.beginPath();
         ctx.arc(0, headY, 4.5, 0, Math.PI * 2);
         ctx.fillStyle = app.skin;
@@ -3290,14 +3410,12 @@
         ctx.lineWidth = 0.7;
         ctx.stroke();
 
-        // Subtle directional eye cue
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(f * 1.8, headY - 0.3, 0.75, 0, Math.PI * 2);
         ctx.arc(f * 3.2, headY - 0.3, 0.65, 0, Math.PI * 2);
         ctx.fill();
 
-        // Hairstyles
         ctx.fillStyle = app.hairColor;
         if (app.hairStyle === 'afro') {
           ctx.beginPath();
@@ -3324,15 +3442,14 @@
           ctx.arc(0, headY - 0.4, 4.4, Math.PI * 1.1, Math.PI * 1.9);
           ctx.fill();
         } else {
-          // 'fade'
           ctx.beginPath();
           ctx.arc(0, headY - 1.1, 4.5, Math.PI * 1.05, Math.PI * 1.95);
           ctx.fill();
         }
 
-        ctx.restore(); // end bob/crouch
+        ctx.restore();
 
-        // 4. Floating YOU • BALL / YOU • DEFEND pill cleanly above head
+        // Floating YOU • BALL / YOU • DEFEND pill
         if (isUser) {
           const tag = isAtt ? 'YOU • BALL' : 'YOU • DEFEND';
           ctx.font = '900 8.5px JetBrains Mono, monospace';
@@ -3354,6 +3471,18 @@
     function drawBall() {
       const s = state.isMobilePortrait ? 1.1 : 1.0;
 
+      // Turf bounce rings (expanding white rings when a lofted pass lands)
+      state.bounceRings.forEach(br => {
+        const rad = (6 + (1 - br.life) * 20) * s;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, br.life * 0.85)})`;
+        ctx.lineWidth = 2 * br.life;
+        ctx.beginPath();
+        ctx.arc(toPxX(br.x), toPxY(br.y), rad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
       // Particles
       state.particles.forEach(pt => {
         ctx.save();
@@ -3366,15 +3495,17 @@
       });
 
       // Screen-aligned height helper: in portrait mode, screen-UP is logical +X; in desktop, logical -Y
-      const liftX = z => state.isMobilePortrait ? z * 0.72 : 0;
-      const liftY = z => state.isMobilePortrait ? 0 : -z * 0.72;
+      const liftX = z => state.isMobilePortrait ? z * 0.82 : 0;
+      const liftY = z => state.isMobilePortrait ? 0 : -z * 0.82;
 
-      // Speed-line trail (properly lifted in screen-UP direction on both phone & desktop)
+      // Speed-line trail (golden glow for lofted aerial flight, crisp white for ground passes)
       for (let i = 1; i < state.ballTrail.length; i++) {
         const a = state.ballTrail[i - 1], b = state.ballTrail[i];
         const r = i / state.ballTrail.length;
-        ctx.strokeStyle = `rgba(255,255,255,${r * 0.52})`;
-        ctx.lineWidth = r * 4.4 * s;
+        ctx.strokeStyle = b.loft
+          ? `rgba(251, 191, 36, ${r * 0.65})`
+          : `rgba(255, 255, 255, ${r * 0.52})`;
+        ctx.lineWidth = r * (b.loft ? 5.2 : 4.2) * s;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(toPxX(a.x) + liftX(a.z), toPxY(a.y) + liftY(a.z));
@@ -3383,22 +3514,34 @@
       }
 
       const bx = toPxX(state.ball.x), by = toPxY(state.ball.y), z = state.ball.z;
-      const rad = (5.6 + z * 0.14) * s;
+      const rad = (5.6 + z * 0.16) * s;
 
-      // Render ball shadow & 2.5D lifted ball upright in screen space so shadows & height never detach on phones
       withUpright(bx, by, () => {
-        // Ground shadow directly beneath ball
-        const shAlpha = Math.max(0.18, 0.48 - z * 0.008);
-        const shRx = Math.max(3, (5.8 - z * 0.08) * s);
-        const shRy = Math.max(1.8, (2.6 - z * 0.04) * s);
+        // Ground shadow shrinks and softens as the ball rises high in the air
+        const shAlpha = Math.max(0.14, 0.48 - z * 0.009);
+        const shRx = Math.max(2.6, (5.8 - z * 0.09) * s);
+        const shRy = Math.max(1.5, (2.6 - z * 0.045) * s);
         ctx.beginPath();
         ctx.ellipse(0, 2.5 * s, shRx, shRy, 0, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(0,0,0,${shAlpha})`;
         ctx.fill();
 
+        // Subtle altitude drop-line for lofted balls so height is immediately readable
+        if (z > 6) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(0, 1);
+          ctx.lineTo(0, -z * 0.82);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // Ball body lifted visually UPWARD (-z)
         ctx.save();
-        ctx.translate(0, -z * 0.72);
+        ctx.translate(0, -z * 0.82);
         ctx.rotate(state.ball.spin);
         ctx.beginPath();
         ctx.arc(0, 0, rad, 0, Math.PI * 2);
@@ -3408,7 +3551,7 @@
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
-        // Spinning classic pentagon panels
+        // Classic spinning pentagon panels
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(0, 0, rad * 0.32, 0, Math.PI * 2);
@@ -3470,7 +3613,6 @@
       drawPitch(now);
       drawTacticalOverlays(now);
       if (state.scenario) {
-        // Depth-sort human players back-to-front in screen space for clean 3/4 overlap
         const sortedPlayers = [...state.scenario.players].sort((a, b) => {
           const pa = state.players[a.id], pb = state.players[b.id];
           if (!pa || !pb) return 0;
@@ -3537,7 +3679,6 @@
       if (opt) makeDecision(opt);
     });
 
-    // Buttons
     ui.btnPauseToggle.addEventListener('click', toggleLivePlay);
     ui.btnSfx.addEventListener('click', () => {
       SFX.muted = !SFX.muted;
@@ -3595,7 +3736,6 @@
       });
     });
 
-    // Keyboard shortcuts (1-4, Space, R, Enter)
     window.addEventListener('keydown', e => {
       if (e.key >= '1' && e.key <= '4' && state.scenario) {
         const opt = state.scenario.options[Number(e.key) - 1];
@@ -3610,18 +3750,25 @@
       }
     });
 
-    // iOS Safari audio unlock + ResizeObserver
     window.addEventListener('touchstart', () => SFX.init(), { once: true, passive: true });
     if (window.ResizeObserver) {
       new ResizeObserver(resizeCanvas).observe(pitchStage);
     }
     window.addEventListener('resize', resizeCanvas);
 
-    window.onload = function () {
+    let gameBooted = false;
+    function bootGame() {
+      if (gameBooted) return;
+      gameBooted = true;
       resizeCanvas();
       startDaily5();
       requestAnimationFrame(renderLoop);
-    };
+    }
+
+    window.onload = bootGame;
+    if (document.readyState === 'complete') {
+      bootGame();
+    }
   </script>
 </body>
 </html>
