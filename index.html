@@ -6,47 +6,29 @@
   <title>Pitch IQ — Tactical Soccer Decision Game</title>
   <meta name="description" content="Read attacking and defending soccer plays, make the tactical call, and get rated on your Pitch IQ." />
 
-  <!-- Schema.org VideoGame + WebApplication Structured Data -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": ["VideoGame", "WebApplication"],
-    "name": "Pitch IQ",
-    "description": "A 2D tactical soccer decision-making game where players read attacking and defending scenarios, choose passes or defensive actions, and get rated on tactical decision quality.",
-    "genre": ["Sports", "Strategy", "Tactical Simulation"],
-    "playMode": "SinglePlayer",
-    "applicationCategory": "Game",
-    "gamePlatform": ["Web browser", "Desktop", "Mobile"],
-    "operatingSystem": "Any",
-    "browserRequirements": "Requires HTML5 Canvas and JavaScript",
-    "numberOfPlayers": {
-      "@type": "QuantitativeValue",
-      "minValue": 1,
-      "maxValue": 1
-    },
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD",
-      "availability": "https://schema.org/InStock"
-    }
-  }
-  </script>
+  <!-- Broadcast Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <style>
     /* =========================================================================
-       DESIGN TOKENS & ZERO-SCROLL VIEWPORT LOCK
+       DESIGN TOKENS & ZERO-SCROLL 100dvh VIEWPORT LOCK
        ========================================================================= */
     :root {
-      --bg: #070b10;
-      --card: #0e1520;
-      --panel: #141e2e;
-      --border: #223047;
-      --text: #f1f5f9;
+      --bg: #050910;
+      --bg-elev: #0a111c;
+      --card: rgba(13, 21, 34, 0.9);
+      --panel: rgba(20, 31, 48, 0.92);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(148, 163, 184, 0.32);
+      --text: #f8fafc;
       --muted: #94a3b8;
       --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.36);
       --cyan: #22d3ee;
       --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.36);
       --rose: #f43f5e;
       --gold: #fbbf24;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -66,7 +48,7 @@
       overflow: hidden;
       margin: 0;
       padding: 0;
-      background: var(--bg);
+      background: radial-gradient(circle at 50% 0%, #0d1a2d 0%, #050910 68%);
       color: var(--text);
       font-family: var(--font-sans);
       overscroll-behavior: none;
@@ -94,24 +76,27 @@
       height: 100dvh;
       width: 100vw;
       overflow: hidden;
-      padding: env(safe-area-inset-top) 6px env(safe-area-inset-bottom) 6px;
-      gap: 4px;
+      padding: max(4px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)) 6px;
+      gap: 5px;
     }
 
     /* =========================================================================
-       1. ULTRA-COMPACT TOP BAR (~36px on mobile)
+       1. ULTRA-COMPACT BROADCAST TOP BAR
        ========================================================================= */
     .topbar {
       flex: 0 0 auto;
-      height: 36px;
+      height: 38px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 0 8px;
+      padding: 0 9px;
       background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
 
     .brand {
@@ -121,22 +106,23 @@
       flex-shrink: 0;
     }
     .brand-icon {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #34d399, #22d3ee);
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #34d399, #06b6d4);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #020617;
       font-weight: 900;
-      font-size: 12px;
+      font-size: 13px;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
     }
     .brand-title {
       font-family: var(--font-display);
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       line-height: 1;
       color: #fff;
     }
@@ -145,9 +131,9 @@
     .mode-switch {
       display: flex;
       align-items: center;
-      background: var(--bg);
+      background: rgba(5, 9, 16, 0.85);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 2px;
       gap: 2px;
     }
@@ -158,32 +144,33 @@
       font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 6px;
+      padding: 4px 9px;
+      border-radius: 7px;
       cursor: pointer;
-      transition: all 0.12s ease;
+      transition: all 0.14s ease;
       white-space: nowrap;
     }
     .mode-btn.active {
-      background: var(--emerald);
+      background: linear-gradient(135deg, #10b981, #06b6d4);
       color: #020617;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
     }
 
     .daily-dots {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
     .d-dot {
       width: 7px;
       height: 7px;
       border-radius: 999px;
-      background: #26364a;
-      transition: all 0.15s ease;
+      background: #233247;
+      transition: all 0.18s ease;
     }
-    .d-dot.current { background: #fff; transform: scale(1.25); box-shadow: 0 0 6px rgba(255,255,255,0.7); }
-    .d-dot.done-s { background: var(--emerald); }
-    .d-dot.done-a { background: var(--cyan); }
+    .d-dot.current { background: #fff; transform: scale(1.3); box-shadow: 0 0 8px rgba(255, 255, 255, 0.85); }
+    .d-dot.done-s { background: var(--emerald); box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+    .d-dot.done-a { background: var(--cyan); box-shadow: 0 0 6px rgba(34, 211, 238, 0.7); }
     .d-dot.done-b { background: var(--amber); }
     .d-dot.done-c { background: var(--rose); }
 
@@ -194,11 +181,11 @@
       flex-shrink: 0;
     }
     .icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      width: 29px;
+      height: 29px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: rgba(5, 9, 16, 0.75);
       color: var(--text);
       font-size: 13px;
       font-weight: 800;
@@ -206,20 +193,20 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.12s ease;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
     }
-    .icon-btn:active { transform: scale(0.93); }
-    .icon-btn:hover { border-color: #475569; }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:hover { border-color: var(--border-hi); background: rgba(30, 41, 59, 0.7); }
 
     /* =========================================================================
-       2. WORKSPACE (MOBILE: FLEX COLUMN | DESKTOP: 2-COLUMN GRID)
+       2. WORKSPACE (MOBILE: FLEX COLUMN | DESKTOP: 2-COLUMN BROADCAST)
        ========================================================================= */
     .workspace {
       flex: 1 1 auto;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       overflow: hidden;
     }
 
@@ -228,42 +215,43 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       overflow: hidden;
     }
 
     /* =========================================================================
-       3. ULTRA-COMPACT ROLE BANNER (~28px on mobile)
+       3. SLEEK ROLE & SCENARIO STATUS STRIP
        ========================================================================= */
     .role-banner {
       flex: 0 0 auto;
-      height: 28px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 0 8px;
-      border-radius: 8px;
-      border: 1.5px solid rgba(16, 185, 129, 0.75);
-      background: linear-gradient(90deg, rgba(6, 78, 59, 0.92), rgba(14, 21, 32, 0.95));
-      transition: background 0.18s ease, border-color 0.18s ease;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: linear-gradient(90deg, rgba(6, 78, 59, 0.85), rgba(10, 17, 28, 0.92));
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
     .role-banner.is-defend {
-      border-color: rgba(245, 158, 11, 0.8);
-      background: linear-gradient(90deg, rgba(120, 53, 15, 0.92), rgba(14, 21, 32, 0.95));
+      border-color: rgba(245, 158, 11, 0.65);
+      background: linear-gradient(90deg, rgba(120, 53, 15, 0.85), rgba(10, 17, 28, 0.92));
     }
 
     .role-left {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       min-width: 0;
     }
     .role-title {
       font-family: var(--font-display);
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #6ee7b7;
       white-space: nowrap;
@@ -282,7 +270,7 @@
       font-size: 11px;
       font-weight: 700;
       color: #e2e8f0;
-      max-width: 115px;
+      max-width: 125px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -291,21 +279,26 @@
       font-family: var(--font-mono);
       font-size: 10px;
       font-weight: 800;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
-      background: rgba(7, 11, 16, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(5, 9, 16, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       color: #fff;
       font-variant-numeric: tabular-nums;
     }
     .tempo-pill.urgent {
-      background: rgba(244, 63, 94, 0.25);
+      background: rgba(244, 63, 94, 0.28);
       border-color: var(--rose);
       color: #fda4af;
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+    @keyframes pulseUrgent {
+      from { box-shadow: 0 0 0 rgba(244, 63, 94, 0); }
+      to { box-shadow: 0 0 10px rgba(244, 63, 94, 0.6); }
     }
 
     /* =========================================================================
-       4. FLEXIBLE PITCH STAGE (FILLS EXACT AVAILABLE SPACE)
+       4. MAXIMIZED 2.5D/3D PITCH STAGE
        ========================================================================= */
     .pitch-stage {
       flex: 1 1 auto;
@@ -315,15 +308,15 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: #0b291a;
-      border-radius: 10px;
-      border: 2px solid rgba(16, 185, 129, 0.72);
-      box-shadow: 0 0 24px -8px rgba(16, 185, 129, 0.35);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      background: #071e13;
+      border-radius: 12px;
+      border: 1.5px solid rgba(16, 185, 129, 0.6);
+      box-shadow: 0 0 28px -8px var(--emerald-glow), inset 0 0 24px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
     }
     .pitch-stage.is-defend {
-      border-color: rgba(245, 158, 11, 0.78);
-      box-shadow: 0 0 24px -8px rgba(245, 158, 11, 0.35);
+      border-color: rgba(245, 158, 11, 0.68);
+      box-shadow: 0 0 28px -8px var(--amber-glow), inset 0 0 24px rgba(0, 0, 0, 0.55);
     }
 
     canvas#pitch-canvas {
@@ -334,21 +327,23 @@
     }
 
     /* =========================================================================
-       5. COMPACT BOTTOM DOCK (MOBILE <= 820px: max-height 215px)
-       Two fixed slots: Upper Content + Persistent Bottom Action Row
+       5. ERGONOMIC THUMB-FRIENDLY BOTTOM DOCK (MOBILE <= 820px)
        ========================================================================= */
     .dock {
       flex: 0 0 auto;
-      max-height: 215px;
+      max-height: 220px;
       overflow: hidden;
       background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px;
+      border-radius: 13px;
+      padding: 7px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 6px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.45);
     }
 
     .dock-upper {
@@ -362,7 +357,7 @@
 
     .dock-panel.hidden { display: none !important; }
 
-    /* Persistent Bottom Action Row (exact same height & anchor across all states) */
+    /* Persistent Bottom Action Row */
     .dock-action-row {
       flex: 0 0 auto;
       height: 46px;
@@ -384,21 +379,21 @@
       min-width: 58%;
       height: 46px;
       border: none;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #10b981, #06b6d4);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
       color: #020617;
       font-family: var(--font-sans);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.38);
-      transition: transform 0.1s ease, filter 0.12s ease;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, filter 0.14s ease;
       white-space: nowrap;
     }
     .btn-cta-big:active { transform: scale(0.97); }
@@ -410,7 +405,7 @@
       font-size: 10px;
       font-weight: 800;
       padding: 2px 5px;
-      border-radius: 4px;
+      border-radius: 5px;
       background: rgba(2, 6, 23, 0.22);
       color: #020617;
     }
@@ -420,13 +415,13 @@
       flex: 1 1 auto;
       min-width: 58%;
       height: 46px;
-      border-radius: 9px;
+      border-radius: 10px;
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid rgba(16, 185, 129, 0.7);
+      border: 1.5px solid rgba(16, 185, 129, 0.72);
       background: rgba(6, 78, 59, 0.45);
     }
     .live-status-bar.hidden,
@@ -436,37 +431,38 @@
       position: absolute;
       inset: 0 auto 0 0;
       width: 100%;
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.42), rgba(34, 211, 238, 0.35));
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.45), rgba(34, 211, 238, 0.38));
       transition: width 0.08s linear;
     }
     .live-status-bar.urgent {
       border-color: var(--rose);
-      background: rgba(136, 19, 55, 0.45);
+      background: rgba(136, 19, 55, 0.48);
     }
     .live-status-bar.urgent .live-bar-fill {
-      background: linear-gradient(90deg, rgba(244, 63, 94, 0.5), rgba(251, 113, 133, 0.35));
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.55), rgba(251, 113, 133, 0.38));
     }
     .live-bar-text {
       position: relative;
       z-index: 2;
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 900;
       letter-spacing: 0.04em;
       color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     }
 
     .sim-status-bar {
       border-color: rgba(34, 211, 238, 0.55);
-      background: rgba(14, 21, 32, 0.9);
+      background: rgba(10, 17, 28, 0.92);
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       letter-spacing: 0.05em;
       color: #67e8f9;
     }
 
-    /* 2x2 Option Grid */
+    /* 2x2 Tactile Option Grid */
     .options-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -478,25 +474,28 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
-      min-height: 54px;
-      padding: 6px 8px;
-      border-radius: 8px;
+      gap: 4px;
+      min-height: 56px;
+      padding: 7px 9px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: linear-gradient(180deg, rgba(18, 28, 44, 0.9), rgba(10, 16, 26, 0.95));
       color: var(--text);
       text-align: left;
       cursor: pointer;
-      transition: transform 0.09s ease, border-color 0.12s ease, background 0.12s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.09s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
-    .opt-card:active { transform: scale(0.97); }
+    .opt-card:active { transform: scale(0.96); }
     .opt-card.hovered, .opt-card:hover {
       border-color: var(--cyan);
-      background: rgba(34, 211, 238, 0.1);
+      background: linear-gradient(180deg, rgba(14, 48, 64, 0.85), rgba(10, 22, 34, 0.95));
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
     }
     .opt-card.def-card.hovered, .opt-card.def-card:hover {
       border-color: var(--amber);
-      background: rgba(245, 158, 11, 0.1);
+      background: linear-gradient(180deg, rgba(64, 40, 12, 0.82), rgba(18, 16, 14, 0.95));
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.22);
     }
 
     .opt-top {
@@ -508,9 +507,9 @@
     .opt-key {
       width: 20px;
       height: 20px;
-      border-radius: 5px;
-      background: var(--panel);
-      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(5, 9, 16, 0.85);
+      border: 1px solid var(--border-hi);
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 800;
@@ -522,20 +521,26 @@
     }
     .opt-card.def-card .opt-key { color: var(--amber); }
 
+    /* Color-Coded Action Tags */
     .opt-tag {
       font-family: var(--font-mono);
       font-size: 9px;
       font-weight: 800;
       text-transform: uppercase;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--panel);
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(30, 41, 59, 0.85);
       color: #cbd5e1;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .opt-tag.tag-ground { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.42); }
+    .opt-tag.tag-lofted { background: rgba(251, 191, 36, 0.16); color: #fde68a; border-color: rgba(251, 191, 36, 0.45); }
+    .opt-tag.tag-shot   { background: rgba(34, 211, 238, 0.16); color: #67e8f9; border-color: rgba(34, 211, 238, 0.45); }
+    .opt-tag.tag-cover  { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.48); }
+    .opt-tag.tag-risk   { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.42); }
 
     .opt-label {
       font-size: 12px;
@@ -551,7 +556,7 @@
     .opt-sub { display: none; }
 
     /* =========================================================================
-       COMPACT POST-PLAY RESULT DOCK (REPLACES 2x2 GRID IN PLACE)
+       COMPACT POST-PLAY RESULT SUMMARY
        ========================================================================= */
     .result-dock {
       display: flex;
@@ -559,7 +564,6 @@
       gap: 6px;
     }
 
-    /* Row 1: Score & Outcome Strip */
     .res-row1 {
       display: flex;
       align-items: center;
@@ -569,24 +573,25 @@
     .res-score-wrap {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
     .res-grade {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       font-family: var(--font-display);
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #020617;
       background: var(--emerald);
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.4);
     }
     .res-score {
       font-family: var(--font-mono);
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 900;
       color: #fff;
       font-variant-numeric: tabular-nums;
@@ -603,7 +608,7 @@
       font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 800;
-      padding: 2.5px 5px;
+      padding: 3px 6px;
       border-radius: 6px;
       background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
@@ -619,7 +624,7 @@
       font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 800;
-      padding: 2.5px 5px;
+      padding: 3px 6px;
       border-radius: 6px;
       background: rgba(34, 211, 238, 0.16);
       color: #67e8f9;
@@ -635,15 +640,14 @@
       font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 800;
-      padding: 2.5px 5px;
+      padding: 3px 6px;
       border-radius: 6px;
       background: var(--panel);
       color: #f8fafc;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-hi);
       white-space: nowrap;
     }
 
-    /* Row 2: 3 Compact Metric Pills */
     .res-metrics {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -653,9 +657,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 3px 6px;
-      border-radius: 6px;
-      background: var(--bg);
+      padding: 4px 7px;
+      border-radius: 7px;
+      background: rgba(5, 9, 16, 0.72);
       border: 1px solid var(--border);
       font-size: 10px;
       font-weight: 700;
@@ -667,11 +671,10 @@
       font-weight: 800;
     }
 
-    /* Row 3: Concise 1-2 Line Tactical Note */
     .res-note {
       margin: 0;
       font-size: 11px;
-      line-height: 1.3;
+      line-height: 1.32;
       color: #cbd5e1;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -679,7 +682,6 @@
       overflow: hidden;
     }
 
-    /* Row 4: Action Buttons (ALWAYS VISIBLE ABOVE BOTTOM EDGE) */
     .res-actions {
       display: flex;
       align-items: center;
@@ -687,9 +689,9 @@
     }
     .btn-primary {
       flex: 1 1 auto;
-      height: 36px;
+      height: 38px;
       border: none;
-      border-radius: 8px;
+      border-radius: 9px;
       background: linear-gradient(135deg, #10b981, #06b6d4);
       color: #020617;
       font-family: var(--font-sans);
@@ -698,7 +700,7 @@
       letter-spacing: 0.03em;
       text-transform: uppercase;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.32);
       transition: transform 0.1s ease, filter 0.12s ease;
     }
     .btn-primary:active { transform: scale(0.97); }
@@ -707,15 +709,15 @@
       flex: 0 0 auto;
       height: 46px;
       padding: 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
+      border-radius: 10px;
+      border: 1px solid var(--border-hi);
       background: var(--panel);
       color: #e2e8f0;
       font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.1s ease, border-color 0.12s ease;
+      transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
       white-space: nowrap;
       display: flex;
       align-items: center;
@@ -725,11 +727,12 @@
     .btn-sec.teach-btn {
       border-color: rgba(251, 191, 36, 0.55);
       color: #fde68a;
+      background: rgba(120, 53, 15, 0.35);
     }
     .btn-sec.active-pause {
       border-color: var(--cyan);
       color: #67e8f9;
-      background: rgba(34, 211, 238, 0.12);
+      background: rgba(34, 211, 238, 0.14);
     }
 
     /* =========================================================================
@@ -739,8 +742,9 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(4, 7, 12, 0.82);
-      backdrop-filter: blur(6px);
+      background: rgba(3, 6, 12, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -752,14 +756,14 @@
       width: 100%;
       max-width: 420px;
       max-height: 88dvh;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      background: #0d1522;
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 15px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      gap: 11px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
     }
 
     .modal-head {
@@ -769,38 +773,39 @@
     }
     .modal-title {
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: 23px;
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       margin: 0;
     }
 
     .sc-big {
       text-align: center;
-      padding: 10px;
-      border-radius: 10px;
-      background: var(--bg);
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(5, 9, 16, 0.8);
       border: 1px solid var(--border);
     }
     .sc-avg {
       font-family: var(--font-mono);
-      font-size: 32px;
+      font-size: 34px;
       font-weight: 900;
       color: var(--emerald);
       line-height: 1;
+      margin-top: 2px;
     }
     .sc-stats-row {
       display: flex;
       justify-content: center;
       gap: 10px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
     .sc-stat-pill {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 6px;
+      padding: 3px 9px;
+      border-radius: 7px;
       background: var(--panel);
       border: 1px solid var(--border);
       color: #cbd5e1;
@@ -808,15 +813,15 @@
     .sc-list {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .sc-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: var(--bg);
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(5, 9, 16, 0.72);
       border: 1px solid var(--border);
       font-size: 12px;
       font-weight: 700;
@@ -828,19 +833,20 @@
     }
     .filter-btn {
       flex: 1;
-      padding: 6px;
-      border-radius: 7px;
+      padding: 7px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: rgba(5, 9, 16, 0.72);
       color: var(--muted);
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
+      transition: all 0.12s ease;
     }
     .filter-btn.active {
-      background: var(--emerald);
+      background: linear-gradient(135deg, #10b981, #06b6d4);
       color: #020617;
-      border-color: var(--emerald);
+      border-color: transparent;
     }
     .train-list {
       flex: 1 1 auto;
@@ -856,28 +862,29 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: rgba(5, 9, 16, 0.72);
       color: #fff;
       text-align: left;
       cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
     }
-    .train-item:hover { border-color: var(--cyan); }
+    .train-item:hover { border-color: var(--cyan); background: rgba(14, 34, 48, 0.75); }
     .t-badge {
       font-family: var(--font-mono);
       font-size: 9px;
       font-weight: 800;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 5px;
       text-transform: uppercase;
     }
-    .t-badge.att { background: rgba(16,185,129,0.2); color: #6ee7b7; }
-    .t-badge.def { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .t-badge.att { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .t-badge.def { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
 
     /* =========================================================================
-       DESKTOP LAYOUT (> 820px): SLEEK 100vh TWO-COLUMN BROADCAST VIEW
+       DESKTOP LAYOUT (> 820px): 2-COLUMN BROADCAST STUDIO VIEW
        ========================================================================= */
     @media (min-width: 821px) {
       #app {
@@ -909,7 +916,7 @@
       .tempo-pill { font-size: 12px; padding: 3px 10px; }
 
       .dock {
-        flex: 0 0 340px;
+        flex: 0 0 348px;
         max-height: none;
         height: 100%;
         padding: 14px;
@@ -926,14 +933,14 @@
       .btn-sec {
         height: 48px;
       }
-      .btn-cta-big { font-size: 16px; }
+      .btn-cta-big { font-size: 15px; }
       .btn-cta-big .kbd-hint { display: inline-block; }
       .options-grid {
         grid-template-columns: 1fr;
         gap: 10px;
       }
       .opt-card {
-        min-height: 76px;
+        min-height: 78px;
         padding: 12px;
       }
       .opt-label { font-size: 14px; }
@@ -978,7 +985,7 @@
     <main class="workspace">
       <!-- PITCH COLUMN -->
       <section class="stage-col">
-        <!-- ULTRA-COMPACT ROLE BANNER -->
+        <!-- ROLE & SCENARIO STATUS STRIP -->
         <div id="role-banner" class="role-banner">
           <div class="role-left">
             <span id="role-title" class="role-title">⚔️ ATTACKING • PICK THE PASS</span>
@@ -989,7 +996,7 @@
           </div>
         </div>
 
-        <!-- FLEXIBLE PITCH STAGE -->
+        <!-- MAXIMIZED 2.5D/3D PITCH STAGE -->
         <div id="pitch-stage" class="pitch-stage">
           <canvas id="pitch-canvas"></canvas>
         </div>
@@ -997,7 +1004,6 @@
 
       <!-- COMPACT BOTTOM DOCK (MOBILE) / RIGHT SIDEBAR (DESKTOP) -->
       <aside class="dock">
-        <!-- SLOT 1: UPPER CONTENT (SWAPS IN-PLACE BETWEEN 2x2 OPTIONS & RESULT) -->
         <div class="dock-upper">
           <!-- PRE-PLAY / LIVE PLAY: 2x2 OPTION GRID -->
           <div id="panel-options" class="dock-panel">
@@ -1028,32 +1034,27 @@
           </div>
         </div>
 
-        <!-- SLOT 2: PERSISTENT BOTTOM ACTION ROW (EXACT SAME POSITION & HEIGHT) -->
+        <!-- PERSISTENT ANCHORED ACTION ROW -->
         <div class="dock-action-row">
-          <!-- Left Secondary Slot: Pre-Play / Live -->
           <div id="action-sec-preplay" class="action-sec-slot">
-            <button id="btn-pause-toggle" class="btn-sec" type="button" title="Toggle Live Motion">⏸ PAUSE</button>
+            <button id="btn-pause-toggle" class="btn-sec" type="button" title="Toggle Live Motion">⏸ PAUSED</button>
           </div>
 
-          <!-- Left Secondary Slot: Result -->
           <div id="action-sec-result" class="action-sec-slot hidden">
             <button id="btn-teach" class="btn-sec teach-btn" type="button" title="Teach Tape (R)">TAPE</button>
             <button id="btn-retry" class="btn-sec" type="button" title="Try Another Option">RETRY</button>
           </div>
 
-          <!-- Right Primary CTA Slot: RUN LIVE (Pre-Play) / NEXT PLAY (Result) -->
           <button id="btn-primary-cta" class="btn-cta-big" type="button">
             <span id="btn-cta-label">▶ RUN LIVE</span>
             <span id="btn-cta-hint" class="kbd-hint">SPACE</span>
           </button>
 
-          <!-- Live Pulsing Tempo Bar (same slot & height during Live) -->
           <div id="live-status-bar" class="live-status-bar hidden">
             <div id="live-bar-fill" class="live-bar-fill"></div>
             <span id="live-bar-text" class="live-bar-text">LIVE — PICK OPTION</span>
           </div>
 
-          <!-- Simulating Status Bar (same slot & height during Simulation) -->
           <div id="sim-status-bar" class="sim-status-bar hidden">
             SIMULATING PLAY...
           </div>
@@ -1080,7 +1081,7 @@
       <div id="sc-list" class="sc-list"></div>
       <div class="res-actions">
         <button id="btn-copy-sc" class="btn-primary" type="button">COPY RESULT</button>
-        <button id="btn-sc-train" class="btn-sec" type="button">TRAINING</button>
+        <button id="btn-sc-train" class="btn-sec" style="height:38px;" type="button">TRAINING</button>
       </div>
     </div>
   </div>
@@ -1105,7 +1106,7 @@
     'use strict';
 
     /* =========================================================================
-       0. CANVAS ROUNDRECT POLYFILL (PREVIEW & OLDER WEBVIEW SAFETY)
+       0. CANVAS ROUNDRECT POLYFILL
        ========================================================================= */
     if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -1123,7 +1124,7 @@
     }
 
     /* =========================================================================
-       1. PROCEDURAL WEB AUDIO SFX ENGINE (iOS SAFARI SAFE)
+       1. UPGRADED PROCEDURAL WEB AUDIO SFX ENGINE (iOS SAFARI SAFE)
        ========================================================================= */
     const SFX = {
       ctx: null,
@@ -1147,7 +1148,7 @@
           const g = this.ctx.createGain();
           osc.type = type;
           osc.frequency.setValueAtTime(freq, t);
-          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + dur);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
           g.gain.setValueAtTime(gainVal, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + dur);
           osc.connect(g);
@@ -1156,26 +1157,76 @@
           osc.stop(t + dur);
         } catch (e) {}
       },
-      kick() { this.tone(150, 0.11, 'triangle', 0.22, 48); },
-      loftKick() { this.tone(210, 0.14, 'sine', 0.2, 85); },
-      bounce() { this.tone(115, 0.08, 'sine', 0.14, 52); },
-      whistle() { this.tone(2450, 0.14, 'sine', 0.08, 2200); },
+      noise(dur, freq, q, gainVal, attack = 0.005) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const sr = this.ctx.sampleRate;
+          const len = Math.max(1, Math.floor(sr * dur));
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.frequency.value = freq;
+          flt.Q.value = q;
+          const g = this.ctx.createGain();
+          const t = this.ctx.currentTime;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(gainVal, t + attack);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          src.connect(flt);
+          flt.connect(g);
+          g.connect(this.ctx.destination);
+          src.start(t);
+        } catch (e) {}
+      },
+      kick() {
+        // Layered bass thump + leather boot snap
+        this.tone(145, 0.11, 'sine', 0.26, 42);
+        this.noise(0.055, 1600, 1.4, 0.14, 0.002);
+      },
+      loftKick() {
+        // Airy scooped chip sound
+        this.tone(215, 0.13, 'triangle', 0.2, 82);
+        this.noise(0.08, 2200, 2.0, 0.11, 0.004);
+      },
+      bounce() {
+        // Soft turf bounce thud
+        this.tone(108, 0.075, 'sine', 0.16, 46);
+      },
+      netSwish() {
+        // Crisp nylon net swish
+        this.noise(0.28, 1900, 1.8, 0.18, 0.01);
+      },
+      cheer() {
+        // Subtle stadium crowd swell on S-grade goals
+        this.noise(0.95, 780, 0.9, 0.13, 0.18);
+      },
+      whistle() {
+        this.tone(2650, 0.15, 'sine', 0.075, 2480);
+        this.tone(2710, 0.15, 'sine', 0.04, 2520);
+      },
       goal() {
-        this.tone(523.25, 0.14, 'triangle', 0.15);
-        setTimeout(() => this.tone(659.25, 0.14, 'triangle', 0.15), 90);
-        setTimeout(() => this.tone(783.99, 0.28, 'triangle', 0.18), 180);
+        this.netSwish();
+        this.cheer();
+        this.tone(523.25, 0.14, 'triangle', 0.14);
+        setTimeout(() => this.tone(659.25, 0.14, 'triangle', 0.14), 85);
+        setTimeout(() => this.tone(783.99, 0.28, 'triangle', 0.16), 170);
       },
       good() {
         this.tone(587.33, 0.1, 'sine', 0.12);
         setTimeout(() => this.tone(880, 0.18, 'sine', 0.14), 80);
       },
-      bad() { this.tone(190, 0.22, 'sawtooth', 0.1, 110); },
-      click() { this.tone(680, 0.04, 'sine', 0.06); }
+      bad() { this.tone(185, 0.22, 'sawtooth', 0.09, 105); },
+      click() { this.tone(720, 0.038, 'sine', 0.055, 580); }
     };
 
     /* =========================================================================
-       2. 12 HANDCRAFTED TACTICAL SCENARIOS (6 ATTACKING, 6 DEFENDING)
-       Logical Pitch Coordinates: X in [0..100] (left to right), Y in [0..100] (top to bottom)
+       2. ALL 12 HANDCRAFTED TACTICAL SCENARIOS (6 ATTACKING, 6 DEFENDING)
        ========================================================================= */
     const SCENARIOS = [
       /* --- ATTACK 1: 3v2 Counter-Attack --- */
@@ -1757,12 +1808,14 @@
     ];
 
     /* =========================================================================
-       3. CORE STATE & DOM REFERENCES
+       3. CORE STATE, PHYSICS CONSTANTS & DOM REFERENCES
        ========================================================================= */
     const LW = 960;
     const LH = 580;
     const PAD_X = 44;
     const PAD_Y = 30;
+    const GRAVITY = 84; // Logical Z-units / s^2 for authentic parabolic loft
+
     function toPxX(lx) { return PAD_X + (lx / 100) * (LW - PAD_X * 2); }
     function toPxY(ly) { return PAD_Y + (ly / 100) * (LH - PAD_Y * 2); }
 
@@ -1819,8 +1872,8 @@
     };
 
     const state = {
-      mode: 'daily', // 'daily' | 'train'
-      phase: 'preplay', // 'preplay' | 'live' | 'simulating' | 'result' | 'teachtape'
+      mode: 'daily',
+      phase: 'preplay',
       isMobilePortrait: false,
       viewW: 960,
       viewH: 580,
@@ -1835,6 +1888,8 @@
       visLenY: 580,
       cameraPanX: 0,
       cameraPanY: 0,
+      camZoom: 1,
+      camZoomTarget: 1,
 
       dailyQueue: [],
       dailyIndex: 0,
@@ -1847,9 +1902,19 @@
 
       players: {},
       simSnap: null,
-      ball: { x: 50, y: 50, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, isLofted: false },
+      // Authentic 3D ball physics state
+      ball: {
+        x: 50, y: 50, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        magnus: 0,
+        spin: 0,
+        isLofted: false,
+        inNet: false,
+        freePhysics: false
+      },
       ballTrail: [],
       bounceRings: [],
+      skidMarks: [],
       particles: [],
       confetti: [],
       netRipple: 0,
@@ -1857,18 +1922,139 @@
 
       liveElapsed: 0,
       simElapsed: 0,
-      simDuration: 1.95,
+      simDuration: 1.98,
       simImpactDone: false,
-      simBounceDone: false,
       hitStop: 0,
       screenShake: 0,
       callout: null,
+      calloutTime: 0,
       lastTime: 0,
       reticleScale: {}
     };
 
     /* =========================================================================
-       4. RESPONSIVE HALF-FIELD FRAMING & CANVAS SIZING (ZERO OVERFLOW)
+       4. PRE-RENDERED OFFSCREEN PITCH TEXTURE (60FPS LUSH TURF + LED BOARDS)
+       ========================================================================= */
+    const pitchTex = document.createElement('canvas');
+    pitchTex.width = LW + 400;
+    pitchTex.height = LH + 240;
+    const ptx = pitchTex.getContext('2d');
+    const TEX_OX = 200;
+    const TEX_OY = 120;
+
+    function buildPitchTexture() {
+      ptx.save();
+      ptx.translate(TEX_OX, TEX_OY);
+
+      // Dark stadium touchline apron
+      ptx.fillStyle = '#071b12';
+      ptx.fillRect(-TEX_OX, -TEX_OY, LW + 400, LH + 240);
+
+      // Lush mowed alternating grass stripes
+      const stripes = 14;
+      const sw = (LW - PAD_X * 2) / stripes;
+      ptx.fillStyle = '#0f3d26';
+      ptx.fillRect(PAD_X - 24, PAD_Y - 18, LW - PAD_X * 2 + 48, LH - PAD_Y * 2 + 36);
+
+      for (let i = 0; i < stripes; i++) {
+        ptx.fillStyle = i % 2 === 0 ? '#114a2d' : '#155836';
+        ptx.fillRect(PAD_X + i * sw, PAD_Y, sw + 0.6, LH - PAD_Y * 2);
+      }
+
+      // Subtle procedural grass-blade grain texture
+      for (let i = 0; i < 4200; i++) {
+        const gx = PAD_X + Math.random() * (LW - PAD_X * 2);
+        const gy = PAD_Y + Math.random() * (LH - PAD_Y * 2);
+        ptx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)';
+        ptx.fillRect(gx, gy, 2.2, 1.1);
+      }
+
+      // Realistic turf wear patches in 6-yard boxes & around penalty spots
+      const drawWear = (cx, cy, rx, ry) => {
+        const grad = ptx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+        grad.addColorStop(0, 'rgba(133, 118, 72, 0.19)');
+        grad.addColorStop(0.6, 'rgba(133, 118, 72, 0.08)');
+        grad.addColorStop(1, 'rgba(133, 118, 72, 0)');
+        ptx.fillStyle = grad;
+        ptx.beginPath();
+        ptx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ptx.fill();
+      };
+      drawWear(PAD_X + 26, LH / 2, 34, 52);
+      drawWear(LW - PAD_X - 26, LH / 2, 34, 52);
+      drawWear(PAD_X + 94, LH / 2, 14, 14);
+      drawWear(LW - PAD_X - 94, LH / 2, 14, 14);
+
+      // Perimeter Stadium LED Boards (Top & Bottom touchlines)
+      const drawLED = (yPos) => {
+        ptx.fillStyle = '#090f1a';
+        ptx.fillRect(PAD_X - 4, yPos, LW - PAD_X * 2 + 8, 10);
+        const segW = (LW - PAD_X * 2) / 6;
+        const labels = ['PITCH IQ', 'LIVE TACTICS', 'xG ENGINE', 'PITCH IQ', 'MATCH VISION', 'xA ANALYTICS'];
+        for (let i = 0; i < 6; i++) {
+          const sx = PAD_X + i * segW;
+          ptx.fillStyle = i % 2 === 0 ? 'rgba(16, 185, 129, 0.16)' : 'rgba(34, 211, 238, 0.14)';
+          ptx.fillRect(sx + 2, yPos + 1.5, segW - 4, 7);
+          ptx.fillStyle = i % 2 === 0 ? 'rgba(110, 231, 183, 0.72)' : 'rgba(103, 232, 249, 0.72)';
+          ptx.font = '800 6.5px JetBrains Mono, monospace';
+          ptx.textAlign = 'center';
+          ptx.textBaseline = 'middle';
+          ptx.fillText(labels[i], sx + segW / 2, yPos + 5.2);
+        }
+      };
+      drawLED(PAD_Y - 16);
+      drawLED(LH - PAD_Y + 6);
+
+      // Crisp chalk pitch markings
+      ptx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+      ptx.lineWidth = 2.2;
+      ptx.strokeRect(PAD_X, PAD_Y, LW - PAD_X * 2, LH - PAD_Y * 2);
+
+      // Halfway line & center circle
+      ptx.beginPath();
+      ptx.moveTo(LW / 2, PAD_Y);
+      ptx.lineTo(LW / 2, LH - PAD_Y);
+      ptx.stroke();
+      ptx.beginPath();
+      ptx.arc(LW / 2, LH / 2, 68, 0, Math.PI * 2);
+      ptx.stroke();
+      ptx.fillStyle = 'rgba(255,255,255,0.75)';
+      ptx.beginPath(); ptx.arc(LW / 2, LH / 2, 3.2, 0, Math.PI * 2); ptx.fill();
+
+      // Penalty boxes & 6-yard boxes
+      const boxH = 260, boxW = 135;
+      ptx.strokeRect(PAD_X, (LH - boxH) / 2, boxW, boxH);
+      ptx.strokeRect(LW - PAD_X - boxW, (LH - boxH) / 2, boxW, boxH);
+
+      const sixH = 120, sixW = 46;
+      ptx.strokeRect(PAD_X, (LH - sixH) / 2, sixW, sixH);
+      ptx.strokeRect(LW - PAD_X - sixW, (LH - sixH) / 2, sixW, sixH);
+
+      // Penalty arcs (D)
+      ptx.beginPath();
+      ptx.arc(PAD_X + 94, LH / 2, 54, -0.66, 0.66);
+      ptx.stroke();
+      ptx.beginPath();
+      ptx.arc(LW - PAD_X - 94, LH / 2, 54, Math.PI - 0.66, Math.PI + 0.66);
+      ptx.stroke();
+
+      // Penalty spots
+      ptx.beginPath(); ptx.arc(PAD_X + 94, LH / 2, 3.2, 0, Math.PI * 2); ptx.fill();
+      ptx.beginPath(); ptx.arc(LW - PAD_X - 94, LH / 2, 3.2, 0, Math.PI * 2); ptx.fill();
+
+      // Corner arcs
+      const cr = 12;
+      ptx.beginPath(); ptx.arc(PAD_X, PAD_Y, cr, 0, Math.PI * 0.5); ptx.stroke();
+      ptx.beginPath(); ptx.arc(LW - PAD_X, PAD_Y, cr, Math.PI * 0.5, Math.PI); ptx.stroke();
+      ptx.beginPath(); ptx.arc(PAD_X, LH - PAD_Y, cr, -Math.PI * 0.5, 0); ptx.stroke();
+      ptx.beginPath(); ptx.arc(LW - PAD_X, LH - PAD_Y, cr, Math.PI, Math.PI * 1.5); ptx.stroke();
+
+      ptx.restore();
+    }
+    buildPitchTexture();
+
+    /* =========================================================================
+       5. RESPONSIVE HALF-FIELD FRAMING & CANVAS SIZING
        ========================================================================= */
     function computeHalfFieldBounds(sc) {
       if (!sc) {
@@ -1905,7 +2091,6 @@
         if (state.camX1 - state.camX0 < 480) state.camX1 = Math.min(LW, state.camX0 + 480);
       }
 
-      // Compute active lateral span (Y) so mobile portrait zooms into the half-field cleanly
       let py0 = Math.max(0, toPxY(minLy) - 56);
       let py1 = Math.min(LH, toPxY(maxLy) + 56);
       const minSpanY = 340;
@@ -1935,7 +2120,6 @@
       const spanY = Math.max(340, state.camY1 - state.camY0);
 
       if (state.isMobilePortrait) {
-        // Zoom strictly into the active half-field on portrait phones (never showing the full pitch)
         const targetLenX = Math.min(halfW, 520);
         state.scale = Math.min(state.viewW / spanY, state.viewH / targetLenX);
         state.visLenX = state.viewH / state.scale;
@@ -1944,7 +2128,6 @@
         state.offsetY = 0;
         updateCameraTarget(true, 0.016);
       } else {
-        // Desktop frames ONLY the active half-field (camX0..camX1) so players & lanes are large and crisp
         state.scale = Math.min(state.viewW / halfW, state.viewH / LH);
         state.offsetX = (state.viewW - halfW * state.scale) / 2 - state.camX0 * state.scale;
         state.offsetY = (state.viewH - LH * state.scale) / 2;
@@ -1992,7 +2175,7 @@
     }
 
     /* =========================================================================
-       5. DAILY 5 (DATE-SEEDED) & TRAINING GROUND
+       6. DAILY 5 (DATE-SEEDED) & TRAINING GROUND
        ========================================================================= */
     function seededRng(seed) {
       let s = seed % 2147483647;
@@ -2064,7 +2247,7 @@
     }
 
     /* =========================================================================
-       6. SCENARIO LOADER, ENTITY HELPERS & OPTION CARDS
+       7. SCENARIO LOADER, ENTITY HELPERS & COLOR-CODED OPTION CARDS
        ========================================================================= */
     const SKIN_TONES = ['#f6d5b8', '#e5b58d', '#c68b59', '#9d643d', '#6e4226', '#f0c4a0'];
     const HAIR_COLORS = ['#18181b', '#3b2416', '#6b4423', '#b45309', '#1e293b', '#271a12'];
@@ -2091,35 +2274,35 @@
           ? Math.atan2(p.vy, p.vx)
           : (sc.type === 'attack' ? 0 : Math.PI);
         state.players[p.id] = {
-          x: p.x,
-          y: p.y,
-          vx: p.vx,
-          vy: p.vy,
-          curVx: 0,
-          curVy: 0,
-          speed: 0,
+          x: p.x, y: p.y, vx: p.vx, vy: p.vy,
+          curVx: 0, curVy: 0, speed: 0,
           angle: initAngle,
           stride: (p.num * 1.1) % (Math.PI * 2),
           facing: sc.type === 'attack' ? 1 : -1,
-          kickTimer: 0,
-          tackleTimer: 0,
-          diveTimer: 0,
-          diveDir: 1,
+          kickTimer: 0, tackleTimer: 0, diveTimer: 0, diveDir: 1,
           appearance: getPlayerAppearance(p)
         };
       });
       const carrier = getBallCarrier(sc);
       const bx = carrier ? carrier.x + Math.cos(carrier.angle) * 1.8 : sc.ballStart.x;
       const by = carrier ? carrier.y + Math.sin(carrier.angle) * 1.8 : sc.ballStart.y;
-      state.ball = { x: bx, y: by, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, isLofted: false };
+      state.ball = {
+        x: bx, y: by, z: 0,
+        vx: 0, vy: 0, vz: 0,
+        magnus: 0, spin: 0,
+        isLofted: false, inNet: false, freePhysics: false
+      };
       state.simSnap = null;
       state.simImpactDone = false;
-      state.simBounceDone = false;
       state.ballTrail = [];
       state.bounceRings = [];
+      state.skidMarks = [];
       state.particles = [];
       state.callout = null;
+      state.calloutTime = 0;
       state.netRipple = 0;
+      state.camZoom = 1;
+      state.camZoomTarget = 1;
       state.reticleScale = {};
       sc.options.forEach(o => { state.reticleScale[o.id] = 1; });
     }
@@ -2147,15 +2330,20 @@
       for (let i = 0; i < count; i++) {
         state.particles.push({
           x: lx, y: ly,
-          vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16,
-          life: 1, color: i % 2 === 0 ? colorA : colorB, size: 2.5
+          vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18,
+          life: 1, color: i % 2 === 0 ? colorA : colorB, size: 2.2 + Math.random() * 1.4
         });
       }
     }
 
+    function spawnSkidMark(lx, ly, angle, len = 10) {
+      state.skidMarks.push({ x: lx, y: ly, angle, len, life: 1 });
+      if (state.skidMarks.length > 24) state.skidMarks.shift();
+    }
+
     function spawnBounceRing(lx, ly) {
       state.bounceRings.push({ x: lx, y: ly, life: 1 });
-      spawnTurfSparks(lx, ly, 7, '#a7f3d0', '#ffffff');
+      spawnTurfSparks(lx, ly, 8, '#a7f3d0', '#ffffff');
       SFX.bounce();
     }
 
@@ -2254,6 +2442,16 @@
       renderDailyDots();
     }
 
+    function getTagClass(tag) {
+      const t = String(tag || '').toUpperCase();
+      if (t.includes('GROUND') || t.includes('SAFE')) return 'tag-ground';
+      if (t.includes('LOFT')) return 'tag-lofted';
+      if (t.includes('SHOT')) return 'tag-shot';
+      if (t.includes('COVER')) return 'tag-cover';
+      if (t.includes('RISK') || t.includes('TRAPPED') || t.includes('DANGEROUS') || t.includes('BLIND')) return 'tag-risk';
+      return '';
+    }
+
     function renderOptionCards() {
       ui.optionsGrid.innerHTML = '';
       const isDef = state.scenario.type === 'defend';
@@ -2265,7 +2463,7 @@
         btn.innerHTML = `
           <div class="opt-top">
             <span class="opt-key">${idx + 1}</span>
-            <span class="opt-tag">${opt.tag}</span>
+            <span class="opt-tag ${getTagClass(opt.tag)}">${opt.tag}</span>
           </div>
           <div class="opt-label">${opt.label}</div>
           <div class="opt-sub">${opt.sublabel}</div>
@@ -2278,7 +2476,127 @@
     }
 
     /* =========================================================================
-       7. DECISION EXECUTION & 1.95s CAUSAL SIMULATION
+       8. AUTHENTIC 3D BALL PHYSICS ENGINE (GRAVITY, DRAG, MAGNUS, FRICTION, BOUNCE)
+       ========================================================================= */
+    function launchBallPhysics(sx, sy, tx, ty, dur, mode, swerve = 0) {
+      const b = state.ball;
+      b.x = sx;
+      b.y = sy;
+      b.z = 0;
+      b.inNet = false;
+      b.freePhysics = true;
+      b.isLofted = (mode === 'lob');
+
+      const dx = tx - sx;
+      const dy = ty - sy;
+      const dist = Math.max(0.1, Math.hypot(dx, dy));
+
+      if (mode === 'lob') {
+        // Parabolic gravity arc: lands at ~80% of dur, then bounces with restitution
+        const airTime = dur * 0.80;
+        const airDrag = 0.14;
+        const dragFactor = (1 - Math.exp(-airDrag * airTime)) / airDrag;
+        b.vx = dx / Math.max(0.12, dragFactor);
+        b.vy = dy / Math.max(0.12, dragFactor);
+        b.vz = 0.5 * GRAVITY * airTime;
+        b.magnus = swerve * 2.2;
+      } else if (mode === 'shot') {
+        // Fast rising power strike with Magnus curve
+        const airDrag = 0.22;
+        const dragFactor = (1 - Math.exp(-airDrag * dur)) / airDrag;
+        b.vx = dx / Math.max(0.1, dragFactor);
+        b.vy = dy / Math.max(0.1, dragFactor);
+        b.vz = Math.min(26, 0.5 * GRAVITY * dur * 0.55);
+        b.magnus = swerve * 3.8;
+      } else {
+        // Ground / through pass: zips off boot, decelerates via turf rolling friction
+        const mu = 1.45;
+        const fricFactor = (1 - Math.exp(-mu * dur)) / mu;
+        b.vx = dx / Math.max(0.1, fricFactor);
+        b.vy = dy / Math.max(0.1, fricFactor);
+        b.vz = 0;
+        b.magnus = swerve * 1.9;
+      }
+    }
+
+    function stepBallPhysics(dt) {
+      const b = state.ball;
+      if (!b.freePhysics) return;
+
+      const spd = Math.hypot(b.vx, b.vy);
+
+      // Magnus curve acceleration perpendicular to velocity
+      if (Math.abs(b.magnus) > 0.01 && spd > 1.5) {
+        const nx = -b.vy / spd;
+        const ny = b.vx / spd;
+        b.vx += nx * b.magnus * dt;
+        b.vy += ny * b.magnus * dt;
+        b.magnus *= Math.exp(-1.1 * dt);
+      }
+
+      // Air drag vs Turf rolling friction
+      if (b.z > 0.15 || b.vz > 0.1) {
+        const airDamp = Math.exp(-0.16 * dt);
+        b.vx *= airDamp;
+        b.vy *= airDamp;
+        b.vz -= GRAVITY * dt;
+      } else {
+        const turfDamp = Math.exp(-(b.inNet ? 6.8 : 1.45) * dt);
+        b.vx *= turfDamp;
+        b.vy *= turfDamp;
+        if (spd > 14 && Math.random() < 0.42) {
+          state.particles.push({
+            x: b.x, y: b.y,
+            vx: -b.vx * 0.08 + (Math.random() - 0.5) * 4,
+            vy: -b.vy * 0.08 + (Math.random() - 0.5) * 4,
+            life: 0.45, color: '#34d399', size: 1.6
+          });
+        }
+      }
+
+      // Integrate 3D position
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.z += b.vz * dt;
+
+      // Ground bounce with restitution
+      if (b.z <= 0) {
+        b.z = 0;
+        if (b.vz < -5.5) {
+          b.vz = -b.vz * 0.48; // Turf restitution
+          b.vx *= 0.86;
+          b.vy *= 0.86;
+          spawnBounceRing(b.x, b.y);
+        } else {
+          b.vz = 0;
+        }
+      }
+
+      // Goal net containment & ripple
+      if (b.x > 98.8 && b.y > 41 && b.y < 59) {
+        b.inNet = true;
+        b.x = Math.min(101.5, b.x);
+        if (state.netRipple === 0) {
+          state.netRipple = 1;
+          state.netRippleSide = 'right';
+          state.screenShake = 0.55;
+        }
+      } else if (b.x < 1.2 && b.y > 41 && b.y < 59) {
+        b.inNet = true;
+        b.x = Math.max(-1.5, b.x);
+        if (state.netRipple === 0) {
+          state.netRipple = 1;
+          state.netRippleSide = 'left';
+          state.screenShake = 0.48;
+        }
+      }
+
+      // Realistic rolling/air spin driven by velocity
+      b.spin += (spd * 0.45 + Math.abs(b.magnus) * 0.15) * dt;
+    }
+
+    /* =========================================================================
+       9. DECISION EXECUTION & CAUSAL SIMULATION
        ========================================================================= */
     function toggleLivePlay() {
       if (state.phase === 'preplay') {
@@ -2301,10 +2619,9 @@
       state.phase = 'simulating';
       state.simElapsed = 0;
       state.simImpactDone = false;
-      state.simBounceDone = false;
-      state.ball.isLofted = opt.passType === 'lob';
-      state.hitStop = 0.05;
-      state.screenShake = 0.35;
+      state.hitStop = 0.045;
+      state.screenShake = 0.32;
+      state.camZoomTarget = 1.035;
       ui.tempoPill.textContent = 'LIVE SIM';
       ui.tempoPill.classList.remove('urgent');
       syncActionRow();
@@ -2335,29 +2652,47 @@
         receiverId: receiver ? receiver.id : null,
         interceptorId: interceptor ? interceptor.id : null,
         oppCarrierId: oppCarrier ? oppCarrier.id : null,
-        oppRunnerId: oppRunner ? oppRunner.id : null,
-        interceptPt: null
+        oppRunnerId: oppRunner ? oppRunner.id : null
       };
 
       const ctrl = state.players[sc.controlledId];
       if (ctrl) {
         if (sc.type === 'attack') {
           ctrl.angle = Math.atan2(opt.target.y - ctrl.y, opt.target.x - ctrl.x);
-          if (!isDribbleAction) ctrl.kickTimer = 0.42;
+          if (!isDribbleAction) {
+            ctrl.kickTimer = 0.42;
+            spawnSkidMark(ctrl.x, ctrl.y, ctrl.angle, 9);
+          }
         } else {
           ctrl.angle = Math.atan2(opt.moveTarget.y - ctrl.y, opt.moveTarget.x - ctrl.x);
           ctrl.tackleTimer = 0.55;
+          spawnSkidMark(ctrl.x, ctrl.y, ctrl.angle, 14);
         }
+      }
+
+      // Launch initial 3D ball trajectory
+      if (sc.type === 'attack' && !isDribbleAction) {
+        const isBadStop = opt.outcome === 'INTERCEPTED' || opt.outcome === 'BLOCKED';
+        const isDirectShot = opt.passType === 'shot';
+        const arriveT = (isDirectShot ? 0.62 : (opt.passType === 'lob' ? 0.60 : (isBadStop ? 0.46 : 0.48))) * state.simDuration;
+        const tx = isBadStop ? (state.ball.x + opt.target.x) * 0.56 : opt.target.x;
+        const ty = isBadStop ? (state.ball.y + opt.target.y) * 0.56 : opt.target.y;
+        launchBallPhysics(state.ball.x, state.ball.y, tx, ty, arriveT, opt.passType || 'ground', opt.swerve || 0);
+      } else if (sc.type === 'defend') {
+        const isGoodDef = opt.score >= 8.0;
+        const clashDur = 0.56 * state.simDuration;
+        const targetPt = isGoodDef ? opt.moveTarget : { x: 14, y: 48 };
+        launchBallPhysics(state.ball.x, state.ball.y, targetPt.x, targetPt.y, clashDur, sc.id === 'def-backpost' ? 'lob' : 'ground', 0);
       }
 
       spawnTurfSparks(state.ball.x, state.ball.y, 10, opt.passType === 'lob' ? '#fbbf24' : '#34d399', '#ffffff');
     }
 
     function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
-    function easeOutQuad(t) { return 1 - (1 - t) * (1 - t); }
 
     function finishSimulation() {
       state.phase = 'result';
+      state.camZoomTarget = 1.0;
       const opt = state.chosenOpt;
 
       if (opt.score >= 9.0) {
@@ -2424,6 +2759,11 @@
       state.simElapsed = 0;
       ui.tempoPill.textContent = 'TEACH TAPE';
       syncActionRow();
+
+      const best = [...state.scenario.options].sort((a, b) => b.score - a.score)[0];
+      if (state.scenario.type === 'attack') {
+        launchBallPhysics(state.ball.x, state.ball.y, best.target.x, best.target.y, 1.3, best.passType || 'ground', best.swerve || 0);
+      }
     }
 
     function formatSigned(val) {
@@ -2467,18 +2807,18 @@
     }
 
     /* =========================================================================
-       8. SIMULATION & ANIMATION LOOP (LOFTED VS GROUND PHYSICS)
+       10. MAIN SIMULATION & ANIMATION LOOP
        ========================================================================= */
     function spawnConfetti() {
       const cols = ['#10b981', '#22d3ee', '#fbbf24', '#ffffff'];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 48; i++) {
         state.confetti.push({
-          x: window.innerWidth * (0.2 + Math.random() * 0.6),
-          y: window.innerHeight * 0.35,
-          vx: (Math.random() - 0.5) * 10,
-          vy: -4 - Math.random() * 7,
+          x: window.innerWidth * (0.18 + Math.random() * 0.64),
+          y: window.innerHeight * 0.34,
+          vx: (Math.random() - 0.5) * 11,
+          vy: -4.5 - Math.random() * 7.5,
           rot: Math.random() * 6,
-          vrot: (Math.random() - 0.5) * 0.25,
+          vrot: (Math.random() - 0.5) * 0.28,
           color: cols[i % cols.length],
           life: 1
         });
@@ -2491,15 +2831,19 @@
       state.lastTime = now;
 
       if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 2.5);
-      if (state.netRipple > 0) state.netRipple = Math.max(0, state.netRipple - dt * 1.6);
+      if (state.netRipple > 0) state.netRipple = Math.max(0, state.netRipple - dt * 1.45);
+      state.camZoom += (state.camZoomTarget - state.camZoom) * Math.min(1, dt * 6);
+      if (state.callout) state.calloutTime += dt;
 
-      // Update turf bounce rings
+      // Update turf bounce rings, skid marks & particles
       for (let i = state.bounceRings.length - 1; i >= 0; i--) {
-        state.bounceRings[i].life -= dt * 2.4;
+        state.bounceRings[i].life -= dt * 2.2;
         if (state.bounceRings[i].life <= 0) state.bounceRings.splice(i, 1);
       }
-
-      // Update particles
+      for (let i = state.skidMarks.length - 1; i >= 0; i--) {
+        state.skidMarks[i].life -= dt * 0.22;
+        if (state.skidMarks[i].life <= 0) state.skidMarks.splice(i, 1);
+      }
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const pt = state.particles[i];
         pt.x += pt.vx * dt;
@@ -2532,7 +2876,7 @@
       if (!state.scenario) return;
 
       state.scenario.options.forEach(o => {
-        const target = state.hoveredOptId === o.id ? 1.22 : 1.0;
+        const target = state.hoveredOptId === o.id ? 1.2 : 1.0;
         state.reticleScale[o.id] += (target - state.reticleScale[o.id]) * 0.22;
       });
 
@@ -2587,7 +2931,7 @@
         }
       }
 
-      // Causal Play Simulation (1.95s)
+      // Causal Play Simulation with 3D Ball Physics
       if (state.phase === 'simulating' && state.chosenOpt && state.simSnap) {
         state.simElapsed += dt;
         const t = Math.min(1, state.simElapsed / state.simDuration);
@@ -2596,34 +2940,29 @@
         const snap = state.simSnap;
 
         if (sc.type === 'attack') {
-          const start = snap.ballStart;
           const end = opt.target;
           const isDribble = snap.isDribbleAction;
-          const isLofted = opt.passType === 'lob';
           const isBadStop = opt.outcome === 'INTERCEPTED' || opt.outcome === 'BLOCKED' || opt.outcome === 'TACKLED' || opt.outcome === 'DISPOSSESSED';
           const isSaved = opt.outcome === 'SAVED';
           const isCleared = opt.outcome === 'CLEARED';
           const isGoal = opt.outcome === 'GOAL!';
           const isDirectShot = opt.passType === 'shot';
-          const arriveT = isDirectShot ? 0.64 : (isLofted ? 0.60 : (isBadStop ? 0.48 : 0.50));
+          const arriveT = isDirectShot ? 0.62 : (opt.passType === 'lob' ? 0.60 : (isBadStop ? 0.46 : 0.48));
 
-          // 1. Move ALL players organically so every play completes
+          // Move all players organically
           sc.players.forEach(p => {
             const ps = state.players[p.id];
             if (!ps) return;
             if (p.id === sc.controlledId) {
-              if (isDribble) {
-                movePlayerToward(ps, end.x, end.y, 20, dt);
-              } else {
-                movePlayerToward(ps, Math.min(92, snap.players[p.id].x + 7), snap.players[p.id].y, 10, dt);
-              }
+              if (isDribble) movePlayerToward(ps, end.x, end.y, 20, dt);
+              else movePlayerToward(ps, Math.min(92, snap.players[p.id].x + 7), snap.players[p.id].y, 10, dt);
             } else if (p.id === snap.receiverId && !isDirectShot) {
               const rx = t < arriveT ? end.x : Math.min(93, end.x + (isGoal ? 5 : 10));
               const ry = t < arriveT ? end.y : end.y + (50 - end.y) * 0.12;
               movePlayerToward(ps, rx, ry, 28, dt);
             } else if (p.id === snap.interceptorId) {
-              const ix = isDribble ? end.x : (isBadStop ? (start.x + end.x) * 0.56 : end.x - 1.5);
-              const iy = isDribble ? end.y : (isBadStop ? (start.y + end.y) * 0.56 : end.y + 1.5);
+              const ix = isDribble ? end.x : (isBadStop ? (snap.ballStart.x + end.x) * 0.56 : end.x - 1.5);
+              const iy = isDribble ? end.y : (isBadStop ? (snap.ballStart.y + end.y) * 0.56 : end.y + 1.5);
               movePlayerToward(ps, ix, iy, isBadStop ? 26 : 16, dt);
             } else if (p.team === 'gk') {
               const gkTargetY = Math.max(40, Math.min(60, 50 + (state.ball.y - 50) * 0.35));
@@ -2635,154 +2974,58 @@
             }
           });
 
-          // 2. Distinct Lofted vs Ground Ball Physics
-          if (t <= arriveT) {
-            const p1 = t / arriveT;
-            if (isDribble) {
-              const ctrl = state.players[sc.controlledId];
-              state.ball.x = ctrl.x + Math.cos(ctrl.angle) * 2.0;
-              state.ball.y = ctrl.y + Math.sin(ctrl.angle) * 2.0;
-              state.ball.z = 0;
-              state.ball.spin += dt * 12;
-            } else {
-              const targetX = isBadStop ? (start.x + end.x) * 0.56 : end.x;
-              const targetY = isBadStop ? (start.y + end.y) * 0.56 : end.y;
-              const mx = (start.x + targetX) * 0.5;
-              const my = (start.y + targetY) * 0.5 + (opt.swerve || 0);
-
-              if (isLofted) {
-                // LOFTED PASS: constant horizontal air-speed (low drag), high parabolic gravity arc + turf bounce at 82%
-                const eAir = p1;
-                state.ball.x = (1 - eAir) * (1 - eAir) * start.x + 2 * (1 - eAir) * eAir * mx + eAir * eAir * targetX;
-                state.ball.y = (1 - eAir) * (1 - eAir) * start.y + 2 * (1 - eAir) * eAir * my + eAir * eAir * targetY;
-                if (p1 < 0.82) {
-                  const ap = p1 / 0.82;
-                  state.ball.z = 4 * ap * (1 - ap) * 38; // High parabolic arc
-                } else {
-                  if (!state.simBounceDone) {
-                    state.simBounceDone = true;
-                    spawnBounceRing(state.ball.x, state.ball.y);
-                  }
-                  const bp = (p1 - 0.82) / 0.18;
-                  state.ball.z = 4 * bp * (1 - bp) * 9; // Crisp secondary turf hop
-                }
-                state.ball.spin += dt * 9;
-              } else if (isDirectShot) {
-                // POWER SHOT: fast low-rising drive
-                const eShot = easeOutQuad(p1);
-                state.ball.x = (1 - eShot) * (1 - eShot) * start.x + 2 * (1 - eShot) * eShot * mx + eShot * eShot * targetX;
-                state.ball.y = (1 - eShot) * (1 - eShot) * start.y + 2 * (1 - eShot) * eShot * my + eShot * eShot * targetY;
-                state.ball.z = Math.sin(p1 * Math.PI) * 11;
-                state.ball.spin += dt * 28;
-              } else {
-                // GROUND / THROUGH PASS: realistic turf friction deceleration, skims grass, rapid rolling spin
-                const eGround = easeOutQuart(p1);
-                state.ball.x = (1 - eGround) * (1 - eGround) * start.x + 2 * (1 - eGround) * eGround * mx + eGround * eGround * targetX;
-                state.ball.y = (1 - eGround) * (1 - eGround) * start.y + 2 * (1 - eGround) * eGround * my + eGround * eGround * targetY;
-                state.ball.z = 0;
-                state.ball.spin += dt * (26 - p1 * 12);
-                if (Math.random() < 0.35) {
-                  state.particles.push({
-                    x: state.ball.x, y: state.ball.y,
-                    vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4,
-                    life: 0.45, color: '#34d399', size: 1.5
-                  });
-                }
-              }
-            }
+          if (isDribble && t <= arriveT) {
+            const ctrl = state.players[sc.controlledId];
+            state.ball.x = ctrl.x + Math.cos(ctrl.angle) * 2.0;
+            state.ball.y = ctrl.y + Math.sin(ctrl.angle) * 2.0;
+            state.ball.z = 0;
+            state.ball.spin += dt * 12;
           } else {
-            const p2 = (t - arriveT) / (1 - arriveT);
-            const e2 = easeOutQuart(p2);
+            stepBallPhysics(dt);
+          }
 
-            if (!state.simImpactDone) {
-              state.simImpactDone = true;
-              if (isGoal) {
-                SFX.kick();
-                const rec = snap.receiverId ? state.players[snap.receiverId] : null;
-                if (rec) {
-                  rec.angle = Math.atan2(50 - rec.y, 99 - rec.x);
-                  rec.kickTimer = 0.42;
-                }
-                spawnTurfSparks(state.ball.x, state.ball.y, 10, '#fbbf24', '#ffffff');
-              } else if (isBadStop) {
-                SFX.kick();
-                state.hitStop = 0.045;
-                state.screenShake = 0.35;
-                const def = snap.interceptorId ? state.players[snap.interceptorId] : null;
-                if (def) def.tackleTimer = 0.55;
-                snap.interceptPt = { x: state.ball.x, y: state.ball.y };
-                spawnTurfSparks(state.ball.x, state.ball.y, 12, '#f43f5e', '#ffffff');
-              } else if (isSaved) {
-                SFX.kick();
-                const rec = (!isDirectShot && snap.receiverId) ? state.players[snap.receiverId] : null;
-                if (rec) {
-                  rec.angle = Math.atan2(50 - rec.y, 95 - rec.x);
-                  rec.kickTimer = 0.42;
-                }
-                const gk = state.players['gk'];
-                if (gk) {
-                  gk.diveTimer = 0.75;
-                  gk.diveDir = state.ball.y < 50 ? -1 : 1;
-                }
-                snap.interceptPt = { x: state.ball.x, y: state.ball.y };
-                spawnTurfSparks(state.ball.x, state.ball.y, 10, '#22d3ee', '#ffffff');
-              } else if (isCleared) {
-                SFX.kick();
-                snap.interceptPt = { x: state.ball.x, y: state.ball.y };
-                spawnTurfSparks(state.ball.x, state.ball.y, 10, '#f59e0b', '#ffffff');
-              }
-            }
-
+          // Secondary Impact Event (Finish shot, Interception, GK Parry, Clearance)
+          if (t >= arriveT && !state.simImpactDone) {
+            state.simImpactDone = true;
+            const remDur = (1 - arriveT) * state.simDuration;
             if (isGoal) {
-              const goalY = end.y < 50 ? 45 : 55;
-              state.ball.x = end.x + (99.2 - end.x) * e2;
-              state.ball.y = end.y + (goalY - end.y) * e2;
-              state.ball.z = Math.sin(p2 * Math.PI) * 10;
-              state.ball.spin += dt * 24;
-              const gk = state.players['gk'];
-              if (gk && p2 > 0.12 && gk.diveTimer === 0) {
-                gk.diveTimer = 0.78;
-                gk.diveDir = goalY < 50 ? -1 : 1;
-              }
-              if (p2 > 0.65 && state.netRipple === 0) {
-                state.netRipple = 1;
-                state.netRippleSide = 'right';
-                state.screenShake = 0.5;
-              }
-            } else if (isBadStop && snap.interceptPt) {
-              const outY = snap.interceptPt.y < 50 ? snap.interceptPt.y - 16 : snap.interceptPt.y + 16;
-              state.ball.x = snap.interceptPt.x - 14 * e2;
-              state.ball.y = snap.interceptPt.y + (outY - snap.interceptPt.y) * e2;
-              state.ball.z = Math.abs(Math.sin(p2 * Math.PI * 1.5)) * (1 - p2) * 14;
-              state.ball.spin -= dt * 14;
-            } else if (isSaved && snap.interceptPt) {
-              if (!isDirectShot && p2 < 0.45) {
-                const sp = p2 / 0.45;
-                state.ball.x = end.x + (93 - end.x) * sp;
-                state.ball.y = end.y + (50 - end.y) * sp;
-                state.ball.z = Math.sin(sp * Math.PI) * 7;
-              } else {
-                const parryP = isDirectShot ? p2 : (p2 - 0.45) / 0.55;
-                const pe = easeOutQuart(parryP);
-                const parryDir = end.y < 50 ? -18 : 18;
-                state.ball.x = 93 - 15 * pe;
-                state.ball.y = 50 + parryDir * pe;
-                state.ball.z = Math.sin(parryP * Math.PI) * 12;
-              }
-              state.ball.spin += dt * 15;
-            } else if (isCleared && snap.interceptPt) {
-              state.ball.x = snap.interceptPt.x - 26 * e2;
-              state.ball.y = snap.interceptPt.y + (snap.interceptPt.y < 50 ? -18 : 18) * e2;
-              state.ball.z = Math.sin(p2 * Math.PI) * 28;
-              state.ball.spin -= dt * 14;
-            } else {
+              SFX.kick();
+              state.camZoomTarget = 1.07;
               const rec = snap.receiverId ? state.players[snap.receiverId] : null;
               if (rec) {
-                state.ball.x = rec.x + Math.cos(rec.angle) * 2.2;
-                state.ball.y = rec.y + Math.sin(rec.angle) * 2.2;
+                rec.angle = Math.atan2(50 - rec.y, 99 - rec.x);
+                rec.kickTimer = 0.42;
+                spawnSkidMark(rec.x, rec.y, rec.angle, 10);
               }
-              state.ball.z = 0;
-              state.ball.spin += dt * 10;
+              const goalY = end.y < 50 ? 45 : 55;
+              launchBallPhysics(state.ball.x, state.ball.y, 100.5, goalY, remDur * 0.72, 'shot', end.y < 50 ? 2 : -2);
+              const gk = state.players['gk'];
+              if (gk) { gk.diveTimer = 0.78; gk.diveDir = goalY < 50 ? -1 : 1; }
+              spawnTurfSparks(state.ball.x, state.ball.y, 12, '#fbbf24', '#ffffff');
+            } else if (isBadStop) {
+              SFX.kick();
+              state.hitStop = 0.045;
+              state.screenShake = 0.38;
+              const def = snap.interceptorId ? state.players[snap.interceptorId] : null;
+              if (def) {
+                def.tackleTimer = 0.55;
+                spawnSkidMark(def.x, def.y, def.angle, 14);
+              }
+              const outY = state.ball.y < 50 ? state.ball.y - 16 : state.ball.y + 16;
+              launchBallPhysics(state.ball.x, state.ball.y, state.ball.x - 16, outY, remDur, 'lob', 0);
+              spawnTurfSparks(state.ball.x, state.ball.y, 12, '#f43f5e', '#ffffff');
+            } else if (isSaved) {
+              SFX.kick();
+              state.screenShake = 0.3;
+              const gk = state.players['gk'];
+              if (gk) { gk.diveTimer = 0.78; gk.diveDir = state.ball.y < 50 ? -1 : 1; }
+              const parryDir = state.ball.y < 50 ? -20 : 20;
+              launchBallPhysics(state.ball.x, state.ball.y, 78, 50 + parryDir, remDur, 'lob', 0);
+              spawnTurfSparks(state.ball.x, state.ball.y, 10, '#22d3ee', '#ffffff');
+            } else if (isCleared) {
+              SFX.loftKick();
+              launchBallPhysics(state.ball.x, state.ball.y, state.ball.x - 28, state.ball.y + (state.ball.y < 50 ? -18 : 18), remDur, 'lob', 0);
+              spawnTurfSparks(state.ball.x, state.ball.y, 10, '#f59e0b', '#ffffff');
             }
           }
         } else {
@@ -2790,7 +3033,7 @@
           const uPs = state.players[sc.controlledId];
           const isGoodDef = opt.score >= 8.0;
           const isConceded = opt.score < 5.5;
-          const clashT = 0.58;
+          const clashT = 0.56;
 
           movePlayerToward(uPs, opt.moveTarget.x, opt.moveTarget.y, 26, dt);
 
@@ -2801,75 +3044,44 @@
               const gkTargetY = Math.max(40, Math.min(60, 50 + (state.ball.y - 50) * 0.35));
               movePlayerToward(ps, ps.x, gkTargetY, 14, dt);
             } else if (p.id === snap.oppCarrierId) {
-              const tx = Math.max(12, snap.players[p.id].x - 10);
-              const ty = snap.players[p.id].y + (50 - snap.players[p.id].y) * 0.15;
-              movePlayerToward(ps, tx, ty, 15, dt);
+              movePlayerToward(ps, Math.max(12, snap.players[p.id].x - 10), snap.players[p.id].y + (50 - snap.players[p.id].y) * 0.15, 15, dt);
             } else if (p.id === snap.oppRunnerId) {
-              const tx = Math.max(10, snap.players[p.id].x - 16);
-              const ty = snap.players[p.id].y + (50 - snap.players[p.id].y) * 0.25;
-              movePlayerToward(ps, tx, ty, 18, dt);
+              movePlayerToward(ps, Math.max(10, snap.players[p.id].x - 16), snap.players[p.id].y + (50 - snap.players[p.id].y) * 0.25, 18, dt);
             } else {
               movePlayerToward(ps, Math.max(10, ps.x - 4), ps.y, 10, dt);
             }
           });
 
-          if (t <= clashT) {
-            const p1 = t / clashT;
-            const e1 = easeOutQuart(p1);
-            const targetPt = isGoodDef ? opt.moveTarget : { x: 14, y: 48 };
-            state.ball.x = snap.ballStart.x + (targetPt.x - snap.ballStart.x) * e1;
-            state.ball.y = snap.ballStart.y + (targetPt.y - snap.ballStart.y) * e1;
-            state.ball.z = sc.id === 'def-backpost' ? 4 * p1 * (1 - p1) * 26 : 0;
-            state.ball.spin += dt * 18;
-          } else {
-            const p2 = (t - clashT) / (1 - clashT);
-            const e2 = easeOutQuart(p2);
+          stepBallPhysics(dt);
 
-            if (!state.simImpactDone) {
-              state.simImpactDone = true;
-              if (isGoodDef) {
-                SFX.loftKick();
-                uPs.tackleTimer = 0.55;
-                state.hitStop = 0.045;
-                state.screenShake = 0.35;
-                snap.interceptPt = { x: state.ball.x, y: state.ball.y };
-                spawnTurfSparks(state.ball.x, state.ball.y, 12, '#10b981', '#ffffff');
-              } else {
-                SFX.kick();
-                const gk = state.players['gk'];
-                if (gk) {
-                  gk.diveTimer = 0.78;
-                  gk.diveDir = state.ball.y < 50 ? -1 : 1;
-                }
-                snap.interceptPt = { x: state.ball.x, y: state.ball.y };
-              }
-            }
-
-            if (isGoodDef && snap.interceptPt) {
-              state.ball.x = snap.interceptPt.x + 26 * e2;
-              state.ball.y = snap.interceptPt.y + (snap.interceptPt.y < 50 ? -12 : 12) * e2;
-              state.ball.z = 4 * p2 * (1 - p2) * 26;
-              state.ball.spin -= dt * 16;
-            } else if (snap.interceptPt) {
-              const goalX = isConceded ? 0.8 : 9;
-              state.ball.x = snap.interceptPt.x + (goalX - snap.interceptPt.x) * e2;
-              state.ball.y = snap.interceptPt.y + (50 - snap.interceptPt.y) * e2;
-              state.ball.z = Math.sin(p2 * Math.PI) * 8;
-              state.ball.spin += dt * 20;
-              if (isConceded && p2 > 0.65 && state.netRipple === 0) {
-                state.netRipple = 1;
-                state.netRippleSide = 'left';
-                state.screenShake = 0.45;
-              }
+          if (t >= clashT && !state.simImpactDone) {
+            state.simImpactDone = true;
+            const remDur = (1 - clashT) * state.simDuration;
+            if (isGoodDef) {
+              SFX.loftKick();
+              uPs.tackleTimer = 0.55;
+              spawnSkidMark(uPs.x, uPs.y, uPs.angle, 14);
+              state.hitStop = 0.045;
+              state.screenShake = 0.38;
+              state.camZoomTarget = 1.06;
+              launchBallPhysics(state.ball.x, state.ball.y, state.ball.x + 28, state.ball.y + (state.ball.y < 50 ? -14 : 14), remDur, 'lob', 0);
+              spawnTurfSparks(state.ball.x, state.ball.y, 12, '#10b981', '#ffffff');
+            } else {
+              SFX.kick();
+              const gk = state.players['gk'];
+              if (gk) { gk.diveTimer = 0.78; gk.diveDir = state.ball.y < 50 ? -1 : 1; }
+              const goalX = isConceded ? -0.5 : 9;
+              launchBallPhysics(state.ball.x, state.ball.y, goalX, 50, remDur * 0.78, 'shot', 0);
             }
           }
         }
 
-        state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z, loft: state.ball.z > 8 });
-        if (state.ballTrail.length > 16) state.ballTrail.shift();
+        state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z, loft: state.ball.z > 5 });
+        if (state.ballTrail.length > 18) state.ballTrail.shift();
 
         if (t > 0.55 && !state.callout) {
           state.callout = { text: opt.callout, style: opt.outcomeStyle };
+          state.calloutTime = 0;
         }
 
         updateCameraTarget(false, dt);
@@ -2880,21 +3092,16 @@
       if (state.phase === 'teachtape') {
         state.simElapsed += dt;
         const best = [...state.scenario.options].sort((a, b) => b.score - a.score)[0];
-        const tp = Math.min(1, state.simElapsed / 1.4);
-        const te = best.passType === 'lob' ? tp : easeOutQuart(tp);
         if (state.scenario.type === 'attack') {
-          const st = state.scenario.ballStart;
-          const en = best.target;
-          state.ball.x = st.x + (en.x - st.x) * te;
-          state.ball.y = st.y + (en.y - st.y) * te;
-          state.ball.z = best.passType === 'lob' ? 4 * tp * (1 - tp) * 32 : 0;
-          state.ball.spin += dt * 14;
+          stepBallPhysics(dt);
+          state.ballTrail.push({ x: state.ball.x, y: state.ball.y, z: state.ball.z, loft: state.ball.z > 5 });
+          if (state.ballTrail.length > 16) state.ballTrail.shift();
         } else {
           const uPs = state.players[state.scenario.controlledId];
           movePlayerToward(uPs, best.moveTarget.x, best.moveTarget.y, 22, dt);
         }
         updateCameraTarget(false, dt);
-        if (state.simElapsed > 2.3) {
+        if (state.simElapsed > 2.2) {
           state.phase = 'result';
           ui.tempoPill.textContent = 'RESULT';
           syncActionRow();
@@ -2903,7 +3110,7 @@
     }
 
     /* =========================================================================
-       9. PITCH, WOVEN GOAL NETS, HUMAN PLAYERS & 2.5D BALL RENDERER
+       11. 2.5D / 3D BROADCAST RENDERER (GOALS, FLAGS, PLAYERS, BALL, OVERLAYS)
        ========================================================================= */
     function withUpright(x, y, fn) {
       ctx.save();
@@ -2913,95 +3120,163 @@
       ctx.restore();
     }
 
-    function drawGoalNet(side, now) {
-      const gH = 96;
-      const gD = 26;
+    function drawCornerFlags(now) {
+      const corners = [
+        [PAD_X, PAD_Y], [LW - PAD_X, PAD_Y],
+        [PAD_X, LH - PAD_Y], [LW - PAD_X, LH - PAD_Y]
+      ];
+      corners.forEach(([cx, cy], idx) => {
+        withUpright(cx, cy, () => {
+          // Pole ground shadow
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(7, 3);
+          ctx.stroke();
+          // Pole
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -14);
+          ctx.stroke();
+          // Animated fluttering pennant
+          const wave = Math.sin(now * 0.008 + idx) * 2.2;
+          ctx.fillStyle = idx % 2 === 0 ? '#f43f5e' : '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.quadraticCurveTo(5, -13 + wave, 10, -11.5 + wave * 0.7);
+          ctx.lineTo(0, -8.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+      });
+    }
+
+    function drawGoalNet3D(side, now) {
+      const gH = 98;
+      const gD = 28;
+      const postH = 14; // 3D visual extrusion height
       const gy0 = (LH - gH) / 2;
       const gy1 = gy0 + gH;
       const isRight = side === 'right';
       const gxLine = isRight ? (LW - PAD_X) : PAD_X;
       const dir = isRight ? 1 : -1;
       const rip = (state.netRipple > 0 && state.netRippleSide === side)
-        ? Math.sin(now * 0.045) * 6.5 * state.netRipple
+        ? Math.sin(now * 0.045) * 7.5 * state.netRipple
         : 0;
       const backX = gxLine + dir * (gD + Math.max(0, rip));
 
+      // Lift offset in world space so crossbar lifts toward screen-UP
+      const lx = state.isMobilePortrait ? postH : 0;
+      const ly = state.isMobilePortrait ? 0 : -postH;
+
       ctx.save();
 
-      // 1. Shaded goal interior
+      // 1. Ground-cast goal shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(gxLine, gy0);
+      ctx.lineTo(gxLine + dir * (gD + 8), gy0 + 8);
+      ctx.lineTo(gxLine + dir * (gD + 8), gy1 + 8);
+      ctx.lineTo(gxLine, gy1);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. Shaded 3D goal interior
       ctx.beginPath();
       ctx.moveTo(gxLine, gy0);
       ctx.lineTo(gxLine + dir * gD, gy0 + 4);
       ctx.quadraticCurveTo(backX + dir * (rip * 0.8), LH / 2, gxLine + dir * gD, gy1 - 4);
       ctx.lineTo(gxLine, gy1);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(4, 15, 10, 0.42)';
+      ctx.fillStyle = 'rgba(3, 12, 8, 0.45)';
       ctx.fill();
 
-      // 2. Woven net mesh (horizontal & vertical cords)
+      // 3. Woven net mesh (back & roof)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(gxLine + lx, gy0 + ly);
+      ctx.lineTo(gxLine + dir * gD + lx * 0.5, gy0 + 4 + ly * 0.5);
+      ctx.quadraticCurveTo(backX + dir * (rip * 0.8), LH / 2, gxLine + dir * gD, gy1 - 4);
+      ctx.lineTo(gxLine, gy1);
+      ctx.lineTo(gxLine, gy0);
+      ctx.closePath();
       ctx.clip();
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.46)';
       ctx.lineWidth = 1;
-      const step = 7;
-      for (let y = gy0; y <= gy1; y += step) {
+      for (let y = gy0 - 16; y <= gy1 + 16; y += 7) {
         ctx.beginPath();
         ctx.moveTo(gxLine, y);
-        ctx.quadraticCurveTo(gxLine + dir * (gD * 0.65), y + rip * 0.2, backX + dir * 4, y);
+        ctx.quadraticCurveTo(gxLine + dir * (gD * 0.65), y + rip * 0.25, backX + dir * 6, y);
         ctx.stroke();
       }
-      for (let d = 5; d <= gD + 8; d += step) {
+      for (let d = 4; d <= gD + 12; d += 7) {
         const x = gxLine + dir * d;
         ctx.beginPath();
-        ctx.moveTo(x, gy0);
-        ctx.quadraticCurveTo(x + dir * (rip * 0.7), LH / 2, x, gy1);
+        ctx.moveTo(x, gy0 - 16);
+        ctx.quadraticCurveTo(x + dir * (rip * 0.7), LH / 2, x, gy1 + 16);
         ctx.stroke();
       }
       ctx.restore();
 
-      // 3. Back net frame & metallic stanchions
-      ctx.save();
+      // 4. Back stanchions & top net support
       ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(gxLine, gy0);
+      ctx.moveTo(gxLine + lx, gy0 + ly);
+      ctx.lineTo(gxLine + dir * gD + lx * 0.4, gy0 + 4 + ly * 0.4);
       ctx.lineTo(gxLine + dir * gD, gy0 + 4);
-      ctx.quadraticCurveTo(backX + dir * (rip * 0.8), LH / 2, gxLine + dir * gD, gy1 - 4);
-      ctx.lineTo(gxLine, gy1);
+      ctx.moveTo(gxLine + lx, gy1 + ly);
+      ctx.lineTo(gxLine + dir * gD + lx * 0.4, gy1 - 4 + ly * 0.4);
+      ctx.lineTo(gxLine + dir * gD, gy1 - 4);
       ctx.stroke();
 
-      // 4. Crisp white goalposts & crossbar line + circular post caps
+      // 5. 3D Extruded White Goalposts & Crossbar
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3.6;
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(gxLine, gy0);
-      ctx.lineTo(gxLine, gy1);
+      // Left & right vertical posts
+      ctx.moveTo(gxLine, gy0); ctx.lineTo(gxLine + lx, gy0 + ly);
+      ctx.moveTo(gxLine, gy1); ctx.lineTo(gxLine + lx, gy1 + ly);
+      // Elevated crossbar
+      ctx.moveTo(gxLine + lx, gy0 + ly); ctx.lineTo(gxLine + lx, gy1 + ly);
       ctx.stroke();
 
+      // Post base caps
       ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1;
       [gy0, gy1].forEach(py => {
         ctx.beginPath();
-        ctx.arc(gxLine, py, 3.8, 0, Math.PI * 2);
+        ctx.arc(gxLine, py, 3.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
       });
+
       ctx.restore();
     }
 
     function drawPitch(now) {
-      // Generous outer grass apron so camera pan, tall phones, and screen shake NEVER reveal empty gaps
-      ctx.fillStyle = '#0e3724';
-      ctx.fillRect(-300, -160, LW + 600, LH + 320);
+      // Draw pre-rendered lush turf + LED boards + chalk lines
+      ctx.drawImage(pitchTex, -TEX_OX, -TEX_OY);
 
-      const stripes = 12;
-      const sw = LW / stripes;
-      for (let i = -2; i < stripes + 2; i++) {
-        ctx.fillStyle = Math.abs(i) % 2 === 0 ? '#103e29' : '#134830';
-        ctx.fillRect(i * sw, -120, sw + 1, LH + 240);
-      }
+      // Persistent fading cleat skid marks / turf divots
+      state.skidMarks.forEach(sm => {
+        ctx.save();
+        ctx.translate(toPxX(sm.x), toPxY(sm.y));
+        ctx.rotate(sm.angle);
+        ctx.strokeStyle = `rgba(38, 28, 16, ${Math.max(0, sm.life * 0.42)})`;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-sm.len * 0.5, 0);
+        ctx.lineTo(sm.len * 0.5, 0);
+        ctx.stroke();
+        ctx.restore();
+      });
 
-      // Animated directional turf watermark centered in the active half-field
+      // Animated directional turf watermark
       if (state.scenario) {
         const isAtt = state.scenario.type === 'attack';
         const drift = (now * 0.02) % 36;
@@ -3027,38 +3302,9 @@
         });
       }
 
-      // Pitch markings
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(PAD_X, PAD_Y, LW - PAD_X * 2, LH - PAD_Y * 2);
-
-      // Halfway line & center circle
-      ctx.beginPath();
-      ctx.moveTo(LW / 2, PAD_Y);
-      ctx.lineTo(LW / 2, LH - PAD_Y);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(LW / 2, LH / 2, 68, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Penalty boxes & penalty spots
-      const boxH = 260, boxW = 135;
-      ctx.strokeRect(PAD_X, (LH - boxH) / 2, boxW, boxH);
-      ctx.strokeRect(LW - PAD_X - boxW, (LH - boxH) / 2, boxW, boxH);
-
-      // 6-yard boxes
-      const sixH = 120, sixW = 46;
-      ctx.strokeRect(PAD_X, (LH - sixH) / 2, sixW, sixH);
-      ctx.strokeRect(LW - PAD_X - sixW, (LH - sixH) / 2, sixW, sixH);
-
-      // Penalty spots
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.beginPath(); ctx.arc(PAD_X + 94, LH / 2, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(LW - PAD_X - 94, LH / 2, 3, 0, Math.PI * 2); ctx.fill();
-
-      // Woven Goal Nets on both ends
-      drawGoalNet('left', now);
-      drawGoalNet('right', now);
+      drawCornerFlags(now);
+      drawGoalNet3D('left', now);
+      drawGoalNet3D('right', now);
     }
 
     function drawTacticalOverlays(now) {
@@ -3069,6 +3315,10 @@
       const best = [...sc.options].sort((a, b) => b.score - a.score)[0];
       const pulse = 0.5 + 0.5 * Math.sin(now / 180);
       const mScale = state.isMobilePortrait ? 1.15 : 1.0;
+
+      // Screen-up lift vector for 3D lofted preview arcs
+      const liftX = z => state.isMobilePortrait ? z : 0;
+      const liftY = z => state.isMobilePortrait ? 0 : -z;
 
       sc.options.forEach((opt, idx) => {
         const isTeach = state.phase === 'teachtape' && opt.id === best.id;
@@ -3083,25 +3333,38 @@
           const isLoft = opt.passType === 'lob';
           const cx = toPxX((state.ball.x + opt.target.x) / 2);
           const cy = toPxY((state.ball.y + opt.target.y) / 2 + (opt.swerve || 0));
-          const col = isTeach ? '#fbbf24' : (isHov ? '#22d3ee' : (isLoft ? 'rgba(251, 191, 36, 0.68)' : 'rgba(52, 211, 153, 0.58)'));
+          const col = isTeach ? '#fbbf24' : (isHov ? '#22d3ee' : (isLoft ? 'rgba(251, 191, 36, 0.78)' : 'rgba(52, 211, 153, 0.65)'));
+
+          // If lofted, render ground shadow projection first, then 3D elevated arc
+          if (isLoft) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.quadraticCurveTo(cx, cy, tx, ty);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
+            ctx.lineWidth = (isHov ? 3.5 : 2.2) * (state.isMobilePortrait ? 1.2 : 1);
+            ctx.setLineDash([4, 6]);
+            ctx.stroke();
+            ctx.restore();
+          }
 
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(bx, by);
-          ctx.quadraticCurveTo(cx, cy, tx, ty);
+          const arcLift = isLoft ? 42 : 0;
+          ctx.quadraticCurveTo(cx + liftX(arcLift), cy + liftY(arcLift), tx, ty);
           ctx.strokeStyle = col;
-          ctx.lineWidth = (isHov ? 4 : 2.4) * (state.isMobilePortrait ? 1.25 : 1);
-          if (isLoft) ctx.setLineDash([4, 6]);
-          else if (opt.passType !== 'ground') ctx.setLineDash([8, 5]);
+          ctx.lineWidth = (isHov ? 4.2 : 2.5) * (state.isMobilePortrait ? 1.25 : 1);
+          if (isLoft) ctx.setLineDash([6, 5]);
+          else if (opt.passType !== 'ground') ctx.setLineDash([9, 5]);
           ctx.stroke();
           ctx.restore();
 
-          // Subtle LOFT badge on aerial pass trajectories
           if (isLoft && (isHov || isTeach)) {
-            withUpright(cx, cy, () => {
-              ctx.fillStyle = 'rgba(251, 191, 36, 0.92)';
+            withUpright(cx + liftX(arcLift * 0.55), cy + liftY(arcLift * 0.55), () => {
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
               ctx.beginPath();
-              ctx.roundRect(-18, -8, 36, 15, 4);
+              ctx.roundRect(-20, -8, 40, 15, 5);
               ctx.fill();
               ctx.fillStyle = '#020617';
               ctx.font = '900 9px JetBrains Mono, monospace';
@@ -3111,69 +3374,72 @@
             });
           }
 
-          // Target reticle
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(tx, ty, (14 + pulse * 1.6) * rScale, 0, Math.PI * 2);
-          ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.32)' : (isHov ? 'rgba(34,211,238,0.32)' : 'rgba(16,185,129,0.24)');
-          ctx.fill();
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2.4 * (state.isMobilePortrait ? 1.2 : 1);
-          ctx.stroke();
-          ctx.restore();
-
+          // 3D Perspective Target Ring on the grass
           withUpright(tx, ty, () => {
-            ctx.font = state.isMobilePortrait ? '900 17px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
+            const rad = (14 + pulse * 1.8) * rScale;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rad, rad * 0.72, 0, 0, Math.PI * 2);
+            ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.34)' : (isHov ? 'rgba(34,211,238,0.34)' : 'rgba(16,185,129,0.26)');
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5 * (state.isMobilePortrait ? 1.15 : 1);
+            ctx.stroke();
+
+            ctx.font = state.isMobilePortrait ? '900 16px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(String(idx + 1), 0, 1);
+            ctx.fillText(String(idx + 1), 0, 0.5);
           });
         } else {
           const uPs = state.players[sc.controlledId];
           const ux = toPxX(uPs.x), uy = toPxY(uPs.y);
           const mx = toPxX(opt.moveTarget.x), my = toPxY(opt.moveTarget.y);
-          const col = isTeach ? '#fbbf24' : (isHov ? '#f59e0b' : 'rgba(245, 158, 11, 0.55)');
+          const col = isTeach ? '#fbbf24' : (isHov ? '#f59e0b' : 'rgba(245, 158, 11, 0.62)');
 
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(ux, uy);
           ctx.lineTo(mx, my);
           ctx.strokeStyle = col;
-          ctx.lineWidth = (isHov ? 4 : 2.4) * (state.isMobilePortrait ? 1.25 : 1);
+          ctx.lineWidth = (isHov ? 4.2 : 2.5) * (state.isMobilePortrait ? 1.25 : 1);
           ctx.setLineDash([6, 5]);
           ctx.stroke();
           ctx.restore();
 
+          // Volumetric Cover-Shadow Cone
           if (isHov && opt.coverTarget) {
             const cx = toPxX(opt.coverTarget.x), cy = toPxY(opt.coverTarget.y);
             const ang = Math.atan2(cy - my, cx - mx);
+            const coneR = 72 * mScale;
+            const grad = ctx.createRadialGradient(mx, my, 4, mx, my, coneR);
+            grad.addColorStop(0, 'rgba(251, 191, 36, 0.42)');
+            grad.addColorStop(1, 'rgba(251, 191, 36, 0.02)');
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(mx, my);
-            ctx.arc(mx, my, 64 * mScale, ang - 0.45, ang + 0.45);
+            ctx.arc(mx, my, coneR, ang - 0.46, ang + 0.46);
             ctx.closePath();
-            ctx.fillStyle = 'rgba(251, 191, 36, 0.26)';
+            ctx.fillStyle = grad;
             ctx.fill();
             ctx.restore();
           }
 
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(mx, my, (14 + pulse * 1.6) * rScale, 0, Math.PI * 2);
-          ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.32)' : 'rgba(245,158,11,0.24)';
-          ctx.fill();
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 2.4 * (state.isMobilePortrait ? 1.2 : 1);
-          ctx.stroke();
-          ctx.restore();
-
           withUpright(mx, my, () => {
-            ctx.font = state.isMobilePortrait ? '900 17px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
+            const rad = (14 + pulse * 1.8) * rScale;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rad, rad * 0.72, 0, 0, Math.PI * 2);
+            ctx.fillStyle = isTeach ? 'rgba(251,191,36,0.34)' : 'rgba(245,158,11,0.26)';
+            ctx.fill();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.5 * (state.isMobilePortrait ? 1.15 : 1);
+            ctx.stroke();
+
+            ctx.font = state.isMobilePortrait ? '900 16px JetBrains Mono, monospace' : '800 12px JetBrains Mono, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(String(idx + 1), 0, 1);
+            ctx.fillText(String(idx + 1), 0, 0.5);
           });
         }
       });
@@ -3181,7 +3447,7 @@
 
     function drawPlayer(p, ps, isUser, now) {
       const px = toPxX(ps.x), py = toPxY(ps.y);
-      const s = state.isMobilePortrait ? 1.12 : 1.05;
+      const s = state.isMobilePortrait ? 1.14 : 1.08;
       const isAtt = state.scenario.type === 'attack';
       const isDefending = !isAtt && isUser;
       const app = ps.appearance || getPlayerAppearance(p);
@@ -3196,33 +3462,36 @@
       }
 
       const jerseyCol = p.team === 'you' ? '#0ea5e9' : (p.team === 'opp' ? '#ef4444' : '#eab308');
+      const jerseyDark = p.team === 'you' ? '#0369a1' : (p.team === 'opp' ? '#b91c1c' : '#a16207');
       const jerseyTrim = p.team === 'you' ? '#e0f2fe' : (p.team === 'opp' ? '#fca5a5' : '#fef08a');
       const shortsCol = p.team === 'you' ? '#f8fafc' : (p.team === 'opp' ? '#1e293b' : '#0f172a');
       const sockCol = p.team === 'you' ? '#0284c7' : (p.team === 'opp' ? '#dc2626' : '#16a34a');
-      const bootCol = '#0f172a';
 
       withUpright(px, py, () => {
         ctx.scale(s, s);
 
-        // 1. Grass-level selection ring
+        // 1. Grass-level 3D selection ring
         if (isUser) {
           const pulse = 0.5 + 0.5 * Math.sin(now / 180);
           ctx.save();
           ctx.beginPath();
-          ctx.ellipse(0, 3, 17 + pulse * 2.5, 6.5 + pulse * 1.1, 0, 0, Math.PI * 2);
-          ctx.strokeStyle = isAtt ? 'rgba(34, 211, 238, 0.92)' : 'rgba(251, 191, 36, 0.92)';
-          ctx.lineWidth = 2.2;
+          ctx.ellipse(0, 3, 18 + pulse * 2.4, 7 + pulse * 1.1, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = isAtt ? 'rgba(34, 211, 238, 0.95)' : 'rgba(251, 191, 36, 0.95)';
+          ctx.lineWidth = 2.3;
           ctx.stroke();
-          ctx.fillStyle = isAtt ? 'rgba(34, 211, 238, 0.14)' : 'rgba(251, 191, 36, 0.14)';
+          ctx.fillStyle = isAtt ? 'rgba(34, 211, 238, 0.16)' : 'rgba(251, 191, 36, 0.16)';
           ctx.fill();
           ctx.restore();
         }
 
-        // 2. Ground shadow
+        // 2. Directional Floodlight Ground Shadow (offset down-right for 3D depth)
         ctx.save();
+        const shGrad = ctx.createRadialGradient(3, 4.5, 1, 3, 4.5, 13);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = shGrad;
         ctx.beginPath();
-        ctx.ellipse(0, 3.5, 11, 4.2, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.ellipse(3, 4.5, 13, 5.2, 0.12, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
@@ -3248,12 +3517,12 @@
           ctx.stroke();
           ctx.fillStyle = '#4ade80';
           ctx.beginPath();
-          ctx.arc(-7, -21, 2.8, 0, Math.PI * 2);
-          ctx.arc(7, -21, 2.8, 0, Math.PI * 2);
+          ctx.arc(-7, -21, 3.0, 0, Math.PI * 2);
+          ctx.arc(7, -21, 3.0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = app.skin;
           ctx.beginPath();
-          ctx.arc(0, -14.5, 4.4, 0, Math.PI * 2);
+          ctx.arc(0, -14.5, 4.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
           return;
@@ -3261,13 +3530,15 @@
 
         const isRunning = ps.speed > 0.25;
         const strideSin = isRunning ? Math.sin(ps.stride) : 0;
-        const bob = isRunning ? Math.abs(strideSin) * -2.2 : Math.sin(now / 320 + p.num) * 0.7;
+        const bob = isRunning ? Math.abs(strideSin) * -2.3 : Math.sin(now / 320 + p.num) * 0.65;
         const crouch = (isDefending || ps.tackleTimer > 0) ? 2.6 : 0;
         const kickPhase = ps.kickTimer > 0 ? Math.sin((ps.kickTimer / 0.42) * Math.PI) : 0;
         const f = ps.facing;
+        const lean = isRunning ? f * Math.min(0.14, ps.speed * 0.008) : (ps.tackleTimer > 0 ? f * 0.18 : 0);
 
         ctx.save();
         ctx.translate(0, bob + crouch);
+        ctx.rotate(lean);
 
         // Back Arm
         const backArmSwing = isRunning ? -strideSin * 4.5 : (isDefending ? -4 : 0);
@@ -3279,7 +3550,7 @@
         ctx.moveTo(-f * 5.2, -18.5);
         ctx.lineTo(-f * (6.8 + (isDefending ? 2.5 : 0)) + backArmSwing * 0.4, -12.5 + backArmSwing * 0.3);
         ctx.stroke();
-        ctx.strokeStyle = jerseyCol;
+        ctx.strokeStyle = jerseyDark;
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.moveTo(-f * 5.0, -19.5);
@@ -3297,14 +3568,14 @@
           let kneeY = (hipY + footY) * 0.5;
 
           if (isKickLeg && kickPhase > 0) {
-            footX = hipX + f * (7.5 * kickPhase);
-            footY = -1.5 - 3.5 * kickPhase;
-            kneeX = hipX + f * (3.5 * kickPhase);
-            kneeY = -5.5;
+            footX = hipX + f * (7.8 * kickPhase);
+            footY = -1.8 - 3.6 * kickPhase;
+            kneeX = hipX + f * (3.6 * kickPhase);
+            kneeY = -5.6;
           } else if (ps.tackleTimer > 0 && side === f) {
-            footX = hipX + f * 7.5;
+            footX = hipX + f * 8.2;
             footY = 1.5;
-            kneeX = hipX + f * 3.5;
+            kneeX = hipX + f * 3.8;
             kneeY = -3.0;
           }
 
@@ -3330,9 +3601,9 @@
           ctx.lineTo(kneeX + 1.2, kneeY + 0.8);
           ctx.stroke();
 
-          ctx.fillStyle = bootCol;
+          ctx.fillStyle = '#0f172a';
           ctx.beginPath();
-          ctx.ellipse(footX + f * 1.3, footY + 0.8, 3.0, 1.6, 0, 0, Math.PI * 2);
+          ctx.ellipse(footX + f * 1.3, footY + 0.8, 3.1, 1.6, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = jerseyTrim;
           ctx.fillRect(footX + f * 0.4, footY + 0.2, 1.8, 0.8);
@@ -3341,7 +3612,7 @@
         drawLeg(-1, -strideSin, f < 0);
         drawLeg(1, strideSin, f > 0);
 
-        // Shorts
+        // Shorts with subtle 3D shading
         ctx.fillStyle = shortsCol;
         ctx.beginPath();
         ctx.roundRect(-5.8, -11.8, 11.6, 5.4, 2);
@@ -3350,18 +3621,23 @@
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
-        // Tapered Torso & Kit
-        ctx.fillStyle = jerseyCol;
+        // 3D-Shaded Volumetric Torso & Kit
+        const jGrad = ctx.createLinearGradient(-6, -21, 6, -11);
+        jGrad.addColorStop(0, jerseyCol);
+        jGrad.addColorStop(0.55, jerseyCol);
+        jGrad.addColorStop(1, jerseyDark);
+        ctx.fillStyle = jGrad;
         ctx.beginPath();
-        ctx.moveTo(-6.2, -21.2);
-        ctx.lineTo(6.2, -21.2);
-        ctx.lineTo(5.0, -11.2);
-        ctx.lineTo(-5.0, -11.2);
+        ctx.moveTo(-6.3, -21.2);
+        ctx.lineTo(6.3, -21.2);
+        ctx.lineTo(5.1, -11.2);
+        ctx.lineTo(-5.1, -11.2);
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.fillRect(-1.8, -21.0, 3.6, 9.6);
+        // Jersey specular highlight stripe
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(-2.4, -21.0, 2.8, 9.6);
         ctx.strokeStyle = jerseyTrim;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
@@ -3394,17 +3670,21 @@
         if (p.team === 'gk') {
           ctx.fillStyle = '#4ade80';
           ctx.beginPath();
-          ctx.arc(handX, handY, 2.2, 0, Math.PI * 2);
+          ctx.arc(handX, handY, 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Head & Hairstyles
+        // 3D-Shaded Head & Hairstyles
         const headY = -25.6;
         ctx.fillStyle = app.skin;
         ctx.fillRect(-1.6, -22.2, 3.2, 2.2);
+        const hGrad = ctx.createRadialGradient(-1.5, headY - 1.5, 0.6, 0, headY, 5);
+        hGrad.addColorStop(0, '#ffffff');
+        hGrad.addColorStop(0.25, app.skin);
+        hGrad.addColorStop(1, app.skin);
         ctx.beginPath();
-        ctx.arc(0, headY, 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = app.skin;
+        ctx.arc(0, headY, 4.6, 0, Math.PI * 2);
+        ctx.fillStyle = hGrad;
         ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,0.22)';
         ctx.lineWidth = 0.7;
@@ -3455,7 +3735,7 @@
           ctx.font = '900 8.5px JetBrains Mono, monospace';
           const tw = ctx.measureText(tag).width + 10;
           const th = 13.5;
-          const yOff = -40;
+          const yOff = -41;
           ctx.fillStyle = isAtt ? '#06b6d4' : '#f59e0b';
           ctx.beginPath();
           ctx.roundRect(-tw / 2, yOff, tw, th, 4);
@@ -3468,12 +3748,12 @@
       });
     }
 
-    function drawBall() {
-      const s = state.isMobilePortrait ? 1.1 : 1.0;
+    function drawBall3D() {
+      const s = state.isMobilePortrait ? 1.12 : 1.04;
 
-      // Turf bounce rings (expanding white rings when a lofted pass lands)
+      // Turf bounce rings
       state.bounceRings.forEach(br => {
-        const rad = (6 + (1 - br.life) * 20) * s;
+        const rad = (6 + (1 - br.life) * 22) * s;
         ctx.save();
         ctx.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, br.life * 0.85)})`;
         ctx.lineWidth = 2 * br.life;
@@ -3494,18 +3774,17 @@
         ctx.restore();
       });
 
-      // Screen-aligned height helper: in portrait mode, screen-UP is logical +X; in desktop, logical -Y
-      const liftX = z => state.isMobilePortrait ? z * 0.82 : 0;
-      const liftY = z => state.isMobilePortrait ? 0 : -z * 0.82;
+      const liftX = z => state.isMobilePortrait ? z * 0.85 : 0;
+      const liftY = z => state.isMobilePortrait ? 0 : -z * 0.85;
 
-      // Speed-line trail (golden glow for lofted aerial flight, crisp white for ground passes)
+      // Smooth ribbon trail (golden in air, crisp white on turf)
       for (let i = 1; i < state.ballTrail.length; i++) {
         const a = state.ballTrail[i - 1], b = state.ballTrail[i];
         const r = i / state.ballTrail.length;
         ctx.strokeStyle = b.loft
-          ? `rgba(251, 191, 36, ${r * 0.65})`
-          : `rgba(255, 255, 255, ${r * 0.52})`;
-        ctx.lineWidth = r * (b.loft ? 5.2 : 4.2) * s;
+          ? `rgba(251, 191, 36, ${r * 0.68})`
+          : `rgba(255, 255, 255, ${r * 0.54})`;
+        ctx.lineWidth = r * (b.loft ? 5.6 : 4.4) * s;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(toPxX(a.x) + liftX(a.z), toPxY(a.y) + liftY(a.z));
@@ -3514,79 +3793,127 @@
       }
 
       const bx = toPxX(state.ball.x), by = toPxY(state.ball.y), z = state.ball.z;
-      const rad = (5.6 + z * 0.16) * s;
+      const rad = (5.8 + z * 0.16) * s;
 
       withUpright(bx, by, () => {
-        // Ground shadow shrinks and softens as the ball rises high in the air
-        const shAlpha = Math.max(0.14, 0.48 - z * 0.009);
-        const shRx = Math.max(2.6, (5.8 - z * 0.09) * s);
-        const shRy = Math.max(1.5, (2.6 - z * 0.045) * s);
+        // Height-scaled directional ground shadow
+        const shAlpha = Math.max(0.14, 0.5 - z * 0.009);
+        const shRx = Math.max(2.6, (6.2 - z * 0.08) * s);
+        const shRy = Math.max(1.5, (2.8 - z * 0.04) * s);
         ctx.beginPath();
-        ctx.ellipse(0, 2.5 * s, shRx, shRy, 0, 0, Math.PI * 2);
+        ctx.ellipse(2 + z * 0.12, 2.8 * s, shRx, shRy, 0, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(0,0,0,${shAlpha})`;
         ctx.fill();
 
-        // Subtle altitude drop-line for lofted balls so height is immediately readable
+        // Dashed altitude drop-line when high in the air
         if (z > 6) {
           ctx.save();
-          ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.36)';
           ctx.lineWidth = 1.2;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.moveTo(0, 1);
-          ctx.lineTo(0, -z * 0.82);
+          ctx.lineTo(0, -z * 0.85);
           ctx.stroke();
           ctx.restore();
         }
 
-        // Ball body lifted visually UPWARD (-z)
+        // True 3D-Shaded Soccer Ball Sphere
         ctx.save();
-        ctx.translate(0, -z * 0.82);
-        ctx.rotate(state.ball.spin);
+        ctx.translate(0, -z * 0.85);
+
+        const bGrad = ctx.createRadialGradient(-rad * 0.32, -rad * 0.35, rad * 0.1, 0, 0, rad);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.65, '#e2e8f0');
+        bGrad.addColorStop(1, '#94a3b8');
+
         ctx.beginPath();
         ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = bGrad;
         ctx.fill();
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Classic spinning pentagon panels
+        // Rotating pentagon seam pattern clipped to sphere
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, rad - 0.5, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.rotate(state.ball.spin);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(0, 0, rad * 0.32, 0, Math.PI * 2);
+        ctx.arc(0, 0, rad * 0.31, 0, Math.PI * 2);
         ctx.fill();
         for (let k = 0; k < 3; k++) {
           const ang = (k * Math.PI * 2) / 3;
           ctx.beginPath();
-          ctx.arc(Math.cos(ang) * rad * 0.74, Math.sin(ang) * rad * 0.74, rad * 0.22, 0, Math.PI * 2);
+          ctx.arc(Math.cos(ang) * rad * 0.76, Math.sin(ang) * rad * 0.76, rad * 0.24, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
+
+        // Specular stadium floodlight sheen
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(-rad * 0.32, -rad * 0.34, rad * 0.28, rad * 0.16, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
       });
+    }
+
+    function drawFloodlightsAndVignette() {
+      // Soft angled stadium floodlight beams from top corners + broadcast vignette
+      const w = state.viewW, h = state.viewH;
+      const g1 = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(w, h) * 0.65);
+      g1.addColorStop(0, 'rgba(255, 255, 240, 0.09)');
+      g1.addColorStop(1, 'rgba(255, 255, 240, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+
+      const g2 = ctx.createRadialGradient(w, 0, 10, w, 0, Math.max(w, h) * 0.65);
+      g2.addColorStop(0, 'rgba(224, 242, 254, 0.08)');
+      g2.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, w, h);
+
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.38, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(2, 6, 12, 0.34)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
     }
 
     function drawCallout() {
       if (!state.callout) return;
       const { text, style } = state.callout;
-      ctx.save();
-      ctx.font = '900 28px Barlow Condensed, Arial Narrow, sans-serif';
-      const tw = ctx.measureText(text).width;
-      const bw = tw + 40, bh = 46;
-      const bx = (state.viewW - bw) / 2, by = state.viewH * 0.42;
+      const t = Math.min(1, state.calloutTime / 0.28);
+      // Spring overshoot scale
+      const spring = t < 1 ? (1 + Math.sin(t * Math.PI) * 0.16) * easeOutQuart(t) : 1;
 
+      ctx.save();
+      ctx.translate(state.viewW / 2, state.viewH * 0.42);
+      ctx.scale(spring, spring);
+      ctx.font = '900 30px Barlow Condensed, Arial Narrow, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 44, bh = 48;
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 18;
       ctx.fillStyle = style === 'good' ? 'rgba(16,185,129,0.96)' : style === 'bad' ? 'rgba(225,29,72,0.96)' : 'rgba(245,158,11,0.96)';
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 12);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.fillStyle = style === 'bad' ? '#ffffff' : '#020617';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, state.viewW / 2, by + bh / 2 + 1);
+      ctx.fillText(text, 0, 1);
       ctx.restore();
     }
 
@@ -3596,8 +3923,15 @@
       ctx.clearRect(0, 0, state.viewW, state.viewH);
       ctx.save();
 
+      // Subtle dynamic camera micro-zoom around screen center
+      if (Math.abs(state.camZoom - 1) > 0.001) {
+        ctx.translate(state.viewW * 0.5, state.viewH * 0.5);
+        ctx.scale(state.camZoom, state.camZoom);
+        ctx.translate(-state.viewW * 0.5, -state.viewH * 0.5);
+      }
+
       if (state.screenShake > 0) {
-        const m = state.screenShake * 5;
+        const m = state.screenShake * 5.5;
         ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
       }
 
@@ -3623,15 +3957,16 @@
           if (ps) drawPlayer(p, ps, p.id === state.scenario.controlledId, now);
         });
       }
-      drawBall();
+      drawBall3D();
       ctx.restore();
 
+      drawFloodlightsAndVignette();
       drawCallout();
       requestAnimationFrame(renderLoop);
     }
 
     /* =========================================================================
-       10. EXACT INVERSE POINTER MAPPING & CONTROLS
+       12. EXACT INVERSE POINTER MAPPING & CONTROLS
        ========================================================================= */
     function clientToLogical(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
@@ -3709,11 +4044,8 @@
     }
 
     ui.btnPrimaryCta.addEventListener('click', () => {
-      if (state.phase === 'preplay') {
-        toggleLivePlay();
-      } else if (state.phase === 'result') {
-        advancePlay();
-      }
+      if (state.phase === 'preplay') toggleLivePlay();
+      else if (state.phase === 'result') advancePlay();
     });
 
     ui.btnTeach.addEventListener('click', startTeachTape);
